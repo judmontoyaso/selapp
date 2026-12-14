@@ -1,3 +1,4 @@
+import { authorizeOwner } from "@/lib/sermon-owner";
 import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
 import { autoLinkBibleVerses } from "@/lib/youversion";
@@ -7,7 +8,9 @@ export async function PUT(
   request: Request,
   context: any
 ) {
-  const { params } = context as { params: { id: string; messageId: string } };
+  const params = await context.params;
+  const owner = await authorizeOwner(params.id);
+  if (owner instanceof NextResponse) return owner;
   
   try {
     const body = await request.json();
@@ -25,7 +28,7 @@ export async function PUT(
 
     const message = await prisma.messages.update({
       where: {
-        id: params.messageId,
+        id: params.messageId, sermonId: params.id,
       },
       data: {
         content: processedContent,
@@ -50,12 +53,14 @@ export async function DELETE(
   request: Request,
   context: any
 ) {
-  const { params } = context as { params: { id: string; messageId: string } };
+  const params = await context.params;
+  const owner = await authorizeOwner(params.id);
+  if (owner instanceof NextResponse) return owner;
   
   try {
     await prisma.messages.delete({
       where: {
-        id: params.messageId,
+        id: params.messageId, sermonId: params.id,
       },
     });
 

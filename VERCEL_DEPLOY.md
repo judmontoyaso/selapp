@@ -2,12 +2,24 @@
 
 ## Pasos para desplegar en Vercel
 
+### Validación local antes de publicar
+
+Desde la raíz de `selapp`, con las dependencias instaladas y PostgreSQL 17 en el PATH, ejecuta lo siguiente.
+
+```powershell
+npm run build
+node --test tests/mobile-api.test.cjs
+node tests/e2e/android-local.cjs --flutter
+```
+
+El último comando requiere el proyecto hermano `selapp_mobile` con Flutter configurado. Sin `--flutter` se prueban solo las rutas web. El script crea una instancia temporal en localhost, aplica el esquema a la base vacía y ejecuta Next.js en otro puerto local. Registra usuarios ficticios, comprueba los datos y detiene ambos procesos. No aplica migraciones a la base desplegada.
+
 ### 1. Preparar el Repositorio
 
 Asegúrate de que todos los cambios estén commiteados y pusheados a GitHub:
 
 ```powershell
-git add .
+git add --patch
 git commit -m "Preparar para deploy en Vercel"
 git push origin main
 ```
@@ -30,60 +42,17 @@ git push origin main
 
 Ve a **Project Settings** → **Environment Variables** y añade:
 
-#### Database (Supabase PostgreSQL)
-```
-DATABASE_URL
-```
-Valor: `postgresql://postgres:.Jd0521ms.@db.dwwzqwcoqlasgvpniwiu.supabase.co:5432/postgres`
+Configura los valores desde los paneles de los proveedores para cada entorno. Conserva las claves fuera de Git y de los registros de compilación.
 
-#### Supabase
-```
-NEXT_PUBLIC_SUPABASE_URL
-```
-Valor: `https://dwwzqwcoqlasgvpniwiu.supabase.co`
+| Servicio | Variables |
+| --- | --- |
+| PostgreSQL | `DATABASE_URL` |
+| Supabase | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `NEXT_PUBLIC_STORAGE_BUCKET` |
+| Notificaciones | `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` |
+| Sesión | `NEXTAUTH_URL`, `NEXTAUTH_SECRET` |
+| Privacidad | `PRIVACY_CONTACT_EMAIL` |
 
-```
-NEXT_PUBLIC_SUPABASE_ANON_KEY
-```
-Valor: `eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR3d3pxd2NvcWxhc2d2cG5pd2l1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjE4NDkwMjIsImV4cCI6MjA3NzQyNTAyMn0.2UUBoyVnEmGfABQcoqGZ6gOuQJBo5GyqCfZqldnbWRI`
-
-```
-SUPABASE_SERVICE_ROLE_KEY
-```
-Valor: `eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR3d3pxd2NvcWxhc2d2cG5pd2l1Iiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc2MTg0OTAyMiwiZXhwIjoyMDc3NDI1MDIyfQ.2zjRvVs1ZcTT1EdCHwloWSPWcpMUkxUFcBK2IUAEda4`
-
-#### Storage Bucket
-```
-NEXT_PUBLIC_STORAGE_BUCKET
-```
-Valor: `Data_bucket`
-
-#### Web Push (VAPID)
-```
-NEXT_PUBLIC_VAPID_PUBLIC_KEY
-```
-Valor: `BDsfSl1V7yscMU4qomO5-RnHio82laly12sOF8bEgjM5uIG8SEs3wRIbPdvK_psttnxmzQKgSDji8uzllwrvdEk`
-
-```
-VAPID_PRIVATE_KEY
-```
-Valor: `jKdDhCAVuRz_G5Mt2UOW_tAEw5ZKLlreLpW9yCpOOpE`
-
-```
-VAPID_SUBJECT
-```
-Valor: `mailto:juandavidsolorzano73@gmail.com`
-
-#### NextAuth
-```
-NEXTAUTH_URL
-```
-Valor: `https://selapp.vercel.app` (o tu dominio personalizado)
-
-```
-NEXTAUTH_SECRET
-```
-Valor: `f116217313ba3c607d0a13718601cbc63f4efdb192be5f3f84bd180ccab531bb`
+Rota las credenciales que hayan quedado en versiones anteriores. Cambiar esta guía no revoca valores ya distribuidos.
 
 ### 4. Configurar el Entorno
 
@@ -152,7 +121,7 @@ Visita tu aplicación en la URL proporcionada y verifica:
 
 ### Redesplegar después de cambios
 ```powershell
-git add .
+git add --patch
 git commit -m "Descripción de cambios"
 git push origin main
 ```

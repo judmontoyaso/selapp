@@ -60,7 +60,13 @@ export const authOptions: AuthOptions = {
     },
     async session({ session, token }: any) {
       if (token && session.user) {
-        session.user.id = token.id as string;
+        // A previous session must not follow an email into a newly created account.
+        const active = token.id && await prisma.user.findUnique({
+          where: { id: token.id, email: token.email },
+          select: { id: true },
+        });
+        if (!active) return null;
+        session.user.id = active.id;
       }
       return session;
     }

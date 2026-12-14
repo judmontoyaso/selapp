@@ -31,7 +31,8 @@ export default function SignInPage() {
         // Verificar la sesión y redirigir
         const session = await getSession();
         if (session) {
-          router.push("/");
+          const destination = new URLSearchParams(window.location.search).get("callbackUrl");
+          router.push(destination === "/eliminar-cuenta" || destination === window.location.origin + "/eliminar-cuenta" ? "/eliminar-cuenta" : "/");
         }
       }
     } catch (error) {

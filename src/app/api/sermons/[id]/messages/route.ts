@@ -1,3 +1,4 @@
+import { authorizeOwner } from "@/lib/sermon-owner";
 import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
 import { autoLinkBibleVerses } from "@/lib/youversion";
@@ -5,10 +6,23 @@ import { autoLinkBibleVerses } from "@/lib/youversion";
 // POST: Crear nuevo mensaje en un sermón
 // Use a loose type for the context parameter to avoid strict RouteContext typing issues
 export async function POST(request: Request, context: any) {
-  const { params } = context as { params: { id: string } };
+  const params = await context.params;
+  const owner = await authorizeOwner(params.id);
+  if (owner instanceof NextResponse) return owner;
+  let clientId: string | undefined;
   try {
     const body = await request.json();
     const { content, imageUrls } = body;
+    if (body.id !== undefined) {
+      if (typeof body.id !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(body.id)) {
+        return NextResponse.json({ error: "Identificador inválido" }, { status: 400 });
+      }
+      clientId = body.id;
+      const existing = await prisma.messages.findFirst({
+        where: { id: body.id, sermonId: params.id }, include: { images: true }
+      });
+      if (existing) return NextResponse.json(existing);
+    }
 
     if (!content || content.trim() === "") {
       return NextResponse.json(
@@ -30,6 +44,7 @@ export async function POST(request: Request, context: any) {
     // Crear el mensaje con sus imágenes
     const message = await prisma.messages.create({
       data: {
+        ...(clientId && { id: clientId }),
         sermonId: params.id,
         content: processedContent,
         order: messageCount,
@@ -50,7 +65,12 @@ export async function POST(request: Request, context: any) {
 
     return NextResponse.json(message);
   } catch (error) {
-    console.error("Error creating message:", error);
+    if (clientId && (error as { code?: string }).code === "P2002") {
+      const existing = await prisma.messages.findFirst({
+        where: { id: clientId, sermonId: params.id }, include: { images: true }
+      });
+      if (existing) return NextResponse.json(existing);
+    }
     return NextResponse.json(
       { error: "Error al crear mensaje" },
       { status: 500 }

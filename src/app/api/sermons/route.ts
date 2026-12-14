@@ -62,9 +62,7 @@ export async function GET(request: Request) {
       }),
       prisma.sermons.findMany({
         where: whereClause,
-        orderBy: {
-          date: "desc",
-        },
+        orderBy: [{ date: "desc" }, { id: "asc" }],
         skip: skip,
         take: validLimit,
         include: {
@@ -95,7 +93,8 @@ export async function GET(request: Request) {
 
 // POST: Crear nuevo sermón
 export async function POST(request: Request) {
-  let bodyData: any = null;
+  let clientId: string | undefined;
+  let ownerId: string | undefined;
 
   try {
     const session = await getServerSession(authOptions);
@@ -120,7 +119,7 @@ export async function POST(request: Request) {
     }
 
     const body = await request.json();
-    bodyData = body; // Guardar para usar en catch si es necesario
+    ownerId = user.id;
     const { title, pastor, date, id } = body;
 
     if (!title || !pastor) {
@@ -128,6 +127,15 @@ export async function POST(request: Request) {
         { error: "Título y pastor son requeridos" },
         { status: 400 }
       );
+    }
+
+    if (id !== undefined) {
+      if (typeof id !== "string" || !id.trim()) {
+        return NextResponse.json({ error: "Identificador inválido" }, { status: 400 });
+      }
+      clientId = id;
+      const existing = await prisma.sermons.findUnique({ where: { id, userId: user.id } });
+      if (existing) return NextResponse.json(existing);
     }
 
     const sermon = await prisma.sermons.create({
@@ -142,16 +150,11 @@ export async function POST(request: Request) {
 
     return NextResponse.json(sermon);
   } catch (error) {
-    console.error("Error creating sermon:", error);
-    // Check for unique constraint violation (if ID already exists)
-    if ((error as any).code === 'P2002') {
-      // If it already exists, return the existing one or success to ensure idempotency
-      // For simplicity, we'll fetch and return it, or just return success.
-      // Ideally we fetch it to return the same shape.
-      if (bodyData?.id) {
-        const existing = await prisma.sermons.findUnique({ where: { id: bodyData.id } });
-        if (existing) return NextResponse.json(existing);
-      }
+
+    // Concurrent retries can still race after the initial lookup.
+    if (clientId && ownerId && (error as { code?: string }).code === "P2002") {
+      const existing = await prisma.sermons.findUnique({ where: { id: clientId, userId: ownerId } });
+      if (existing) return NextResponse.json(existing);
     }
     return NextResponse.json(
       { error: "Error al crear sermón" },

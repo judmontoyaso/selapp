@@ -39,7 +39,7 @@ export async function POST(request: Request) {
 
     // Obtener la fecha actual en formato de solo fecha (sin hora)
     const today = new Date();
-    today.setHours(0, 0, 0, 0);
+    today.setUTCHours(0, 0, 0, 0);
 
     // Verificar si ya existe un registro para hoy
     const existingReading = await prisma.dailyReading.findUnique({
@@ -119,6 +119,19 @@ export async function GET(request: Request) {
       take: limit
     });
 
+    const passages = searchParams.getAll("passage").slice(0, 7);
+    if (passages.length) {
+      const completed = await prisma.dailyReading.findMany({
+        where: { userId: user.id, passage: { in: passages } },
+        select: { passage: true },
+        distinct: ["passage"],
+      });
+      return NextResponse.json({
+        readings,
+        today: new Date().toISOString().slice(0, 10),
+        completed: completed.map(row => row.passage),
+      });
+    }
     return NextResponse.json({ readings });
 
   } catch (error) {

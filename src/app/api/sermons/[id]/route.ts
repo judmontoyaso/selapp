@@ -1,40 +1,11 @@
 import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth-options";
-
-// Verifica sesión y que el sermón pertenezca al usuario autenticado.
-// Devuelve el userId o una respuesta de error lista para retornar.
-async function authorizeOwner(sermonId: string): Promise<{ userId: string } | NextResponse> {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.email) {
-    return NextResponse.json({ error: "No autenticado" }, { status: 401 });
-  }
-
-  const user = await prisma.user.findUnique({
-    where: { email: session.user.email },
-    select: { id: true },
-  });
-  if (!user) {
-    return NextResponse.json({ error: "Usuario no encontrado" }, { status: 404 });
-  }
-
-  const sermon = await prisma.sermons.findUnique({
-    where: { id: sermonId },
-    select: { userId: true },
-  });
-  if (!sermon || sermon.userId !== user.id) {
-    // 404 también cuando no es el dueño para no revelar que el id existe
-    return NextResponse.json({ error: "Sermón no encontrado" }, { status: 404 });
-  }
-
-  return { userId: user.id };
-}
+import { authorizeOwner } from "@/lib/sermon-owner";
 
 // GET: Obtener un sermón específico con todos sus mensajes
 // Use a loose type for the context parameter to avoid strict RouteContext typing issues
 export async function GET(request: Request, context: any) {
-  const { params } = context as { params: { id: string } };
+  const params = await context.params;
   try {
     const auth = await authorizeOwner(params.id);
     if (auth instanceof NextResponse) return auth;
@@ -67,7 +38,7 @@ export async function GET(request: Request, context: any) {
 
 // PUT: Actualizar sermón
 export async function PUT(request: Request, context: any) {
-  const { params } = context as { params: { id: string } };
+  const params = await context.params;
   try {
     const auth = await authorizeOwner(params.id);
     if (auth instanceof NextResponse) return auth;
@@ -103,7 +74,7 @@ export async function PATCH(request: Request, context: any) {
 
 // DELETE: Eliminar sermón
 export async function DELETE(request: Request, context: any) {
-  const { params } = context as { params: { id: string } };
+  const params = await context.params;
   try {
     const auth = await authorizeOwner(params.id);
     if (auth instanceof NextResponse) return auth;

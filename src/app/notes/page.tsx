@@ -36,6 +36,11 @@ const thoughtTypes = [
   { type: 'freeNote' as const, icon: <FiEdit className="w-8 h-8 text-selapp-accent" />, minIcon: <FiEdit className="w-5 h-5" />, label: 'Nota libre y oración', placeholder: 'Escribe tu reflexión o motivo de oracion libremente...' },
 ];
 
+function localDay() {
+  const now = new Date();
+  return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+}
+
 export default function DiaryPage() {
   const { data: session, status } = useSession();
   const router = useRouter();
@@ -60,7 +65,7 @@ export default function DiaryPage() {
   const loadTodayEntry = async () => {
     setLoading(true);
     try {
-      const today = new Date().toISOString().split("T")[0];
+      const today = localDay();
       const response = await fetch(`/api/diary?date=${today}`);
       if (response.ok) {
         const data = await response.json();
@@ -77,7 +82,7 @@ export default function DiaryPage() {
     if (!activeSection) return;
 
     let payload: any = {
-      date: new Date().toISOString().split("T")[0],
+      date: localDay(),
     };
 
     if (activeSection === 'mood') {

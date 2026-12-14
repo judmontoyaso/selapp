@@ -1,3 +1,4 @@
+import { authOptions } from "@/lib/auth-options";
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { prisma } from "@/lib/prisma";
@@ -5,7 +6,7 @@ import { prisma } from "@/lib/prisma";
 // GET: Obtener entradas del diario (todas o por fecha)
 export async function GET(request: Request) {
   try {
-    const session = await getServerSession();
+    const session = await getServerSession(authOptions);
     if (!session?.user?.email) {
       return NextResponse.json({ error: "No autenticado" }, { status: 401 });
     }
@@ -24,7 +25,7 @@ export async function GET(request: Request) {
     if (dateParam) {
       // Obtener entrada de una fecha específica
       const date = new Date(dateParam);
-      date.setHours(0, 0, 0, 0);
+      date.setUTCHours(0, 0, 0, 0);
 
       const entry = await prisma.diaryEntry.findUnique({
         where: {
@@ -58,7 +59,7 @@ export async function GET(request: Request) {
 // POST: Crear o actualizar entrada del día
 export async function POST(request: Request) {
   try {
-    const session = await getServerSession();
+    const session = await getServerSession(authOptions);
     if (!session?.user?.email) {
       return NextResponse.json({ error: "No autenticado" }, { status: 401 });
     }
@@ -75,7 +76,7 @@ export async function POST(request: Request) {
     const { date, gratitude, thoughts, mood, moodScore, achievements, freeNote } = body;
 
     const entryDate = date ? new Date(date) : new Date();
-    entryDate.setHours(0, 0, 0, 0);
+    entryDate.setUTCHours(0, 0, 0, 0);
 
     // Usar upsert para crear o actualizar
     const entry = await prisma.diaryEntry.upsert({
@@ -119,7 +120,7 @@ export async function POST(request: Request) {
 // DELETE: Eliminar una entrada
 export async function DELETE(request: Request) {
   try {
-    const session = await getServerSession();
+    const session = await getServerSession(authOptions);
     if (!session?.user?.email) {
       return NextResponse.json({ error: "No autenticado" }, { status: 401 });
     }
@@ -140,15 +141,10 @@ export async function DELETE(request: Request) {
     }
 
     const date = new Date(dateParam);
-    date.setHours(0, 0, 0, 0);
+    date.setUTCHours(0, 0, 0, 0);
 
-    await prisma.diaryEntry.delete({
-      where: {
-        userId_date: {
-          userId: user.id,
-          date: date,
-        },
-      },
+    await prisma.diaryEntry.deleteMany({
+      where: { userId: user.id, date },
     });
 
     return NextResponse.json({ success: true });
