@@ -11,12 +11,13 @@ import {
   BookOpen,
   Bookmark,
   BookText,
-  Sun,
+  NotebookPen,
   BarChart2,
   Bell,
-  Key,
+  Settings,
   X,
   LogOut,
+  Church,
 } from "lucide-react";
 
 export default function Sidebar() {
@@ -70,13 +71,15 @@ export default function Sidebar() {
 
   const menuItems = [
     { href: "/", icon: Home, label: "Inicio" },
-    { href: "/devotionals", icon: Sun, label: "Devocionales" },
+    { href: "/reflections", icon: NotebookPen, label: "Reflexión" },
     { href: "/sermons", icon: BookOpen, label: "Sermones" },
+    { href: "/churches", icon: Church, label: "Iglesias y predicadores" },
     { href: "/versiculos", icon: Bookmark, label: "Versículos" },
     { href: "/notes", icon: BookText, label: "Diario Espiritual" },
     { href: "/sermons/insights", icon: BarChart2, label: "Estadísticas" },
     { href: "/notifications", icon: Bell, label: "Notificaciones", badge: unreadCount },
-    { href: "/mcp", icon: Key, label: "Conexión MCP" },
+    { href: "/devotionals", icon: BookOpen, label: "Archivo devocional" },
+    { href: "/settings", icon: Settings, label: "Configuración" },
   ];
 
   const isActive = (path: string) => {

@@ -1,5 +1,6 @@
 "use client";
 
+import McpHistory from "@/components/McpHistory";
 import { useState, useEffect, useCallback } from "react";
 import { useSession } from "next-auth/react";
 import Link from "next/link";
@@ -428,6 +429,10 @@ Authorization: Bearer ${activeKey ? activeKey.key : "TU_CLAVE_API"}`;
         </div>
       </div>
 
+      <details className="mb-5">
+        <summary className="cursor-pointer font-semibold text-primary py-3">Historial de conexiones y acciones</summary>
+        <McpHistory/>
+      </details>
       {/* Sección Principal: Generador y Lista de Claves */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Columna Izquierda: Gestión de Claves y Permisos */}
@@ -653,7 +658,7 @@ Authorization: Bearer ${activeKey ? activeKey.key : "TU_CLAVE_API"}`;
                         <span className="flex items-center gap-1">
                           <Clock className="w-3 h-3" />
                           {item.lastUsedAt
-                            ? `Último uso: ${new Date(item.lastUsedAt).toLocaleDateString("es-CO")}`
+                            ? `Último uso: ${new Date(item.lastUsedAt).toLocaleString("es-CO")}`
                             : "Sin uso registrado"}
                         </span>
                       </div>

@@ -1,6 +1,7 @@
+if (!process.env.DATABASE_URL) throw new Error("Configura DATABASE_URL antes de ejecutar este script.");
 const { PrismaClient } = require('@prisma/client');
 
-const DATABASE_URL = "postgresql://postgres:.Jd0521ms.@db.dwwzqwcoqlasgvpniwiu.supabase.co:5432/postgres";
+const DATABASE_URL = process.env.DATABASE_URL;
 
 const prisma = new PrismaClient({
   datasources: {
@@ -12,7 +13,6 @@ const prisma = new PrismaClient({
 
 async function testConnection() {
   console.log('🔍 Probando conexión a Supabase...\n');
-  console.log('URL:', DATABASE_URL.replace(/:.+@/, ':****@'));
   console.log('');
   
   try {

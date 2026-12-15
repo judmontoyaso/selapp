@@ -1,3 +1,4 @@
+import { cleanLabel } from "@/lib/churches";
 import { prisma } from "@/lib/prisma";
 import { Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
@@ -44,6 +45,8 @@ export async function GET(request: Request) {
       ...(searchQuery.trim() !== "" ? {
         OR: [
           { title: { contains: searchQuery, mode: "insensitive" } },
+          { series: { contains: searchQuery, mode: "insensitive" } },
+          { church: { contains: searchQuery, mode: "insensitive" } },
           { pastor: { contains: searchQuery, mode: "insensitive" } },
           {
             messages: {
@@ -122,9 +125,13 @@ export async function POST(request: Request) {
     ownerId = user.id;
     const { title, pastor, date, id } = body;
 
-    if (!title || !pastor) {
+    const series=body.series==null||body.series===""?null:cleanLabel(body.series);
+    if(body.series!=null&&body.series!==""&&!series)return NextResponse.json({error:"Serie inválida"},{status:400});
+    const church = body.church == null ? null : cleanLabel(body.church);
+    if (body.church != null && !church) return NextResponse.json({ error: "Iglesia inválida" }, { status: 400 });
+    if (typeof title !== "string" || !title.trim() || typeof pastor !== "string" || !pastor.trim()) {
       return NextResponse.json(
-        { error: "Título y pastor son requeridos" },
+        { error: "Escribe el título y el predicador" },
         { status: 400 }
       );
     }
@@ -142,7 +149,9 @@ export async function POST(request: Request) {
       data: {
         ...(id && { id }), // Use client ID if provided
         title,
-        pastor,
+        series,
+        church,
+        pastor: pastor.trim(),
         date: date ? new Date(date) : new Date(),
         userId: user.id,
       },

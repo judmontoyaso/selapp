@@ -1,8 +1,10 @@
 import { PrismaClient } from '@prisma/client';
 
 // Base de datos de origen
+if (!process.env.SOURCE_DATABASE_URL) throw new Error("Configura SOURCE_DATABASE_URL antes de ejecutar este script.");
+if (!process.env.DATABASE_URL || process.env.SOURCE_DATABASE_URL === process.env.DATABASE_URL) throw new Error("Revisa el origen y el destino.");
 const sourceDb = new PrismaClient({
-  datasourceUrl: 'postgresql://postgres:6kMYEokm55LCpJyo@db.gfyvjogffxgzkjrompdg.supabase.co:5432/postgres'
+  datasourceUrl: process.env.SOURCE_DATABASE_URL
 });
 
 // Base de datos de destino (usará DATABASE_URL del .env)

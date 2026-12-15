@@ -1,8 +1,9 @@
 import { PrismaClient } from '@prisma/client';
 
 // Conectar EXPLÍCITAMENTE a la base de datos correcta
+if (!process.env.DATABASE_URL) throw new Error("Configura DATABASE_URL antes de ejecutar este script.");
 const prisma = new PrismaClient({
-  datasourceUrl: 'postgresql://postgres:.Jd0521ms.@db.dwwzqwcoqlasgvpniwiu.supabase.co:5432/postgres'
+  datasourceUrl: process.env.DATABASE_URL
 });
 
 async function verifyCorrectDatabase() {

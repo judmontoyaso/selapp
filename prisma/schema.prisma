@@ -38,11 +38,14 @@ model sermons {
   id        String     @id @default(cuid())
   title     String
   pastor    String
+  church    String?
+  series    String?
   date      DateTime   @default(now())
   createdAt DateTime   @default(now())
   updatedAt DateTime   @updatedAt
   userId    String
   messages  messages[]
+  reflection SermonReflection?
   user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
@@ -124,10 +127,12 @@ model User {
   notifications          Notification[]
   pushSubscriptions      PushSubscription[]
   sessions               Session[]
+  churches               Church[]
   sermons                sermons[]
   devotionalAnswers      DevotionalAnswer[]
   versiculosFavoritos    versiculos_favoritos[]
   apiKeys                ApiKey[]
+  mcpActivity            McpActivity[]
 }
 
 model ApiKey {
@@ -293,4 +298,40 @@ model DevotionalAnswer {
 
   @@unique([userId, questionId])
   @@index([userId, devotionalId])
+}
+
+// A personal catalog. Sermons keep the original names as historical labels.
+model Church {
+  userId     String
+  key        String
+  name       String
+  preachers  String[] @default([])
+  preferred  String?
+  isDefault  Boolean  @default(false)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, key])
+}
+
+model SermonReflection {
+  step String @default("")
+  due String?
+  done Boolean @default(false)
+  sermonId String @id
+  text String
+  tags String[] @default([])
+  sermon sermons @relation(fields: [sermonId], references: [id], onDelete: Cascade)
+}
+
+model McpActivity {
+  id Int @id @default(autoincrement())
+  userId String
+  keyId String?
+  occurredAt DateTime @default(now())
+  action String
+  category String
+  outcome String
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+
+  @@index([userId,id])
 }

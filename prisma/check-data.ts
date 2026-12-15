@@ -1,7 +1,8 @@
 import { PrismaClient } from '@prisma/client';
 
+if (!process.env.SOURCE_DATABASE_URL) throw new Error("Configura SOURCE_DATABASE_URL antes de ejecutar este script.");
 const sourceDb = new PrismaClient({
-  datasourceUrl: 'postgresql://postgres:6kMYEokm55LCpJyo@db.gfyvjogffxgzkjrompdg.supabase.co:5432/postgres'
+  datasourceUrl: process.env.SOURCE_DATABASE_URL
 });
 
 async function checkData() {

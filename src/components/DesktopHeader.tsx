@@ -20,11 +20,11 @@ import {
   BookOpen,
   Bookmark,
   BookText,
-  Sun,
+  NotebookPen,
   Search,
   BarChart2,
   Bell,
-  Key,
+  Settings,
   Menu,
   LogOut,
 } from "lucide-react";
@@ -42,7 +42,7 @@ export default function DesktopHeader() {
 
   const navLinks = [
     { href: "/", label: "Inicio", icon: Home },
-    { href: "/devotionals", label: "Devocionales", icon: Sun },
+    { href: "/reflections", label: "Reflexión", icon: NotebookPen },
     { href: "/sermons", label: "Sermones", icon: BookOpen },
     { href: "/versiculos", label: "Versículos", icon: Bookmark },
     { href: "/notes", label: "Diario", icon: BookText },
@@ -151,9 +151,9 @@ export default function DesktopHeader() {
               </Link>
             </DropdownMenuItem>
             <DropdownMenuItem asChild>
-              <Link href="/mcp" className="flex items-center gap-2 px-2 py-1.5 rounded-lg text-sm text-foreground hover:bg-muted cursor-pointer">
-                <Key className="w-4 h-4 text-muted-foreground" />
-                <span>Conexión MCP</span>
+              <Link href="/settings" className="flex items-center gap-2 px-2 py-1.5 rounded-lg text-sm text-foreground hover:bg-muted cursor-pointer">
+                <Settings className="w-4 h-4 text-muted-foreground" />
+                <span>Configuración</span>
               </Link>
             </DropdownMenuItem>
             <DropdownMenuSeparator />

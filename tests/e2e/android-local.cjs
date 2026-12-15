@@ -38,6 +38,8 @@ async function run() {
     command('pg_ctl',['-D',data,'-l',join(dir,'pg.log'),'-o','-h 127.0.0.1 -p '+pgPort,'-w','start']);
     running=true;
     command(process.execPath,[require.resolve('prisma/build/index.js'),'db','push','--skip-generate']);
+    const applyRelease=()=>execFileSync('psql',['-X','-h','127.0.0.1','-p',String(pgPort),'-U','selapp_test','-d','postgres','-v','ON_ERROR_STOP=1','-f','prisma/release-beta9.sql'],{env:{...env,PGPASSWORD:dbPassword},windowsHide:true});
+    applyRelease();
     const webPort = await port();
     const base = env.NEXTAUTH_URL = 'http://127.0.0.1:'+webPort;
     server=spawn(process.execPath,[require.resolve('next/dist/bin/next'),'start','-H','127.0.0.1','-p',String(webPort)],{env,windowsHide:true,stdio:'inherit'});
@@ -46,6 +48,7 @@ async function run() {
       try { if((await fetch(base+'/privacidad',{redirect:'manual'})).status===200) break; } catch {}
       await delay(500);
     }
+    assert.equal((await fetch(base+'/api/check-env')).status,404);
     for(const page of ['/privacidad','/eliminar-cuenta']) {
       const response=await fetch(base+page,{redirect:'manual'});
       assert.equal(response.status,200,page);
@@ -81,8 +84,91 @@ async function run() {
     cookie='__Secure-next-auth.session-token='+login.token+'; next-auth.session-token='+login.token;
     assert.equal((await api('GET','/sermons?page=1&limit=50')).meta.total,0);
     console.log('OK · Registro, sesión móvil y listado');
+    const change=async(action,church,preacher,status=200)=>
+      (await api('POST','/churches',{action,church,preacher},status)).churches;
+    for(const church of ['Central','Norte']){
+      await change('church',church);
+      await change('preacher',church,'Prueba');
+      await change('defaultPreacher',church,'Prueba');
+      await change('defaultChurch',church);
+    }
+    await change('defaultPreacher','Central','Desconocido',400);
+    const list=await change('preacher',' central ','prueba');
+    assert.equal(list.length,2);
+    assert.equal(list[0].preachers.length,1);
+    assert.deepEqual(list.filter(c=>c.isDefault).map(c=>c.name),['Norte']);
+    const page=await fetch(base+'/churches',{headers:{cookie},redirect:'manual'});
+    assert.equal(page.status,200);
+    assert.match(await page.text(),/Iglesias y predicadores/);
+    const privateId=randomUUID();
+    await api('POST','/sermons',{id:privateId,title:'Privado',series:'Los salmos',pastor:'Ana',date:new Date().toISOString()});
+    const reflection={sermonId:privateId,text:'Mi reflexión',tags:['Fe','fe','familia']};
+    await api('PUT','/reflections',reflection);
+    assert.deepEqual((await api('GET','/reflections'))[0].reflection.tags,['fe','familia']);
+    assert.equal((await api('GET','/sermons/'+privateId)).reflection,undefined);
+    const step={...reflection,step:'Llamar',due:'2026-12-20',done:false};
+    await api('PUT','/reflections',{...step,due:'2026-02-30'},400);
+    assert.equal((await api('PUT','/reflections',step)).step,'Llamar');
+    assert.equal((await api('PUT','/reflections',{...step,done:true})).done,true);
+    assert.equal((await api('PUT','/reflections',reflection)).done,true);
+    assert.equal((await api('GET','/series'))[0].series,'Los salmos');
+    assert.equal((await api('GET','/sermons?search=salmos')).meta.total,1);
+    applyRelease();
+    assert.equal((await api('GET','/reflections'))[0].reflection.step,'Llamar');
+    if(process.argv.includes('--ui')){
+      await api('POST','/sermons/'+privateId+'/messages',{id:randomUUID(),content:'<p>Esperanza y fe</p>'});
+      await require('./web-flows.cjs')(base,login.token,privateId);
+    }
+    const {apiKey:assistant}=await api('POST','/mcp/keys',{name:'Ayudante',permissions:['read']},201);
+    const rpc=async messages=>{
+      const response=await fetch(base+'/api/mcp',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+assistant.key},body:JSON.stringify(messages)});
+      assert.equal(response.status,200);
+      return response.json();
+    };
+    const msg=(method,params={})=>({jsonrpc:'2.0',id:randomUUID(),method,params});
+    await rpc([msg('initialize'),msg('tools/call',{name:'list_sermons',arguments:{search:'texto privado'}}),
+      msg('tools/call',{name:'create_sermon',arguments:{title:'texto privado'}}),msg('tools/call',{name:'desconocido privado'}),msg('ping')]);
+    const mcpHistory=await api('GET','/mcp/history');
+    assert.deepEqual(mcpHistory.events.map(e=>e.outcome),['error','denied','ok','ok']);
+    assert.equal(mcpHistory.events[3].category,'connection');
+    assert.equal(mcpHistory.events[1].action,'create_sermon');
+    assert.ok(!JSON.stringify(mcpHistory).includes('privado')&&!JSON.stringify(mcpHistory).includes(assistant.key));
+    assert.equal((await api('GET','/mcp/history?filter=denied')).events.length,1);
+    await rpc(Array.from({length:23},()=>msg('tools/list')));
+    const first=await api('GET','/mcp/history?key='+assistant.id);
+    assert.equal(first.events.length,25);
+    assert.equal((await api('GET','/mcp/history?before='+first.next)).events.length,2);
+    const fixture=new (require('@prisma/client').PrismaClient)({datasources:{db:{url:env.DATABASE_URL}}});
+    try{
+      await fixture.mcpActivity.createMany({data:Array.from({length:500},()=>({userId:registered.user.id,keyId:assistant.id,action:'initialize',category:'connection',outcome:'ok'}))});
+      await rpc(msg('resources/read',{uri:'sermons://recent'}));
+      assert.equal(await fixture.mcpActivity.count({where:{userId:registered.user.id}}),500);
+      const last=(await api('GET','/mcp/history?filter=read')).events[0];
+      assert.equal(last.action,'sermons://recent');
+      assert.equal(last.outcome,'ok');
+    }finally{await fixture.$disconnect();}
+    await api('DELETE','/mcp/keys?id='+assistant.id);
+    assert.match((await api('GET','/mcp/history')).keys[0].name,/eliminada/);
+    console.log('OK · Historial MCP, lotes, permisos, filtros y paginación');
+    const original=cookie;
+    cookie='';
+    await api('GET','/churches',undefined,401);
+    await api('GET','/mcp/history',undefined,401);
+    const other=randomUUID()+'@example.invalid';
+    await api('POST','/auth/register',{...account,email:other});
+    const second=await api('POST','/auth/mobile-login',{email:other,password});
+    cookie='__Secure-next-auth.session-token='+second.token+'; next-auth.session-token='+second.token;
+    assert.deepEqual((await api('GET','/churches')).churches,[]);
+    assert.deepEqual((await api('GET','/mcp/history')).events,[]);
+    assert.deepEqual(await api('GET','/reflections'),[]);
+    assert.deepEqual(await api('GET','/series'),[]);
+    await api('PUT','/reflections',reflection,404);
+    await api('DELETE','/account',{confirm:true,password});
+    cookie=original;
+    await api('DELETE','/sermons/'+privateId);
+    console.log('OK · Directorios privados y valores predeterminados');
     const id=randomUUID(), note=randomUUID();
-    const sermon={id,title:'Prueba de sincronización',pastor:'Prueba',date:new Date().toISOString()};
+    const sermon={id,title:'Prueba de sincronización',church:'Norte',pastor:'Prueba',date:new Date().toISOString()};
     const path='/sermons/'+id;
     for(let i=0;i<2;i++){
       assert.equal((await api('POST','/sermons',sermon)).id,id);
@@ -90,6 +176,13 @@ async function run() {
     }
     await api('PUT',path+'/messages/'+note,{content:'Segunda versión'});
     const detail=await api('GET',path);
+    await change('defaultChurch','Central');
+    assert.equal((await api('GET',path)).church,'Norte');
+    assert.equal((await api('GET','/sermons?search=norte')).meta.total,1);
+    await api('PUT',path,{church:'Central'});
+    assert.equal((await api('GET',path)).church,'Central');
+    await api('PUT',path,{church:null});
+    assert.equal((await api('GET',path)).church,null);
     assert.equal(detail.messages.length,1);
     assert.equal(detail.messages[0].content,'Segunda versión');
     assert.equal((await api('GET','/sermons?page=1&limit=50')).meta.total,1);
@@ -111,7 +204,7 @@ async function run() {
     const { PrismaClient }=require('@prisma/client');
     const prisma=new PrismaClient({datasources:{db:{url:env.DATABASE_URL}}});
     try{
-      for(const table of ['user','sermons','messages','dailyReading','diaryEntry'])assert.equal(await prisma[table].count(),0,table);
+      for(const table of ['user','mcpActivity','sermonReflection','church','sermons','messages','dailyReading','diaryEntry'])assert.equal(await prisma[table].count(),0,table);
     }finally{await prisma.$disconnect();}
     console.log('OK · Eliminación y comprobación de registros en PostgreSQL');
   } finally {

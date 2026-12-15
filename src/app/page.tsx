@@ -13,7 +13,6 @@ import {
   FiSun,
   FiBookmark,
   FiBarChart2,
-  FiBook,
   FiBookOpen,
   FiCheck,
   FiChevronRight,
@@ -28,8 +27,8 @@ const FEATURES = [
   },
   {
     icon: <FiSun className="w-6 h-6" />,
-    title: "Devocionales diarios",
-    text: "Versículos y preguntas de reflexión cada día, con recordatorios push para no perder el ritmo.",
+    title: "Reflexiones personales",
+    text: "Relee tus prédicas, escribe lo que aprendiste y agrúpalas por temas.",
   },
   {
     icon: <FiBookmark className="w-6 h-6" />,
@@ -99,7 +98,7 @@ export default function Home() {
         {/* Hero */}
         <section className="container mx-auto max-w-3xl px-4 pt-14 sm:pt-20 pb-16 text-center">
           <span className="inline-flex items-center gap-2 bg-white/70 border border-selapp-brown/10 text-selapp-brown text-xs sm:text-sm font-medium px-4 py-1.5 rounded-full mb-6 shadow-sm">
-            <span aria-hidden>🌱</span> Devocionales, sermones y versículos en un solo lugar
+            <span aria-hidden>🌱</span> Reflexiones, sermones y versículos en un solo lugar
           </span>
           <h1 className="font-serif text-4xl sm:text-6xl font-semibold text-selapp-brown-dark leading-tight mb-6 text-balance">
             Cultiva tu vida espiritual,
@@ -107,7 +106,7 @@ export default function Home() {
             <em className="text-selapp-brown not-italic border-b-4 border-selapp-accent/50">un día a la vez</em>
           </h1>
           <p className="text-lg sm:text-xl text-selapp-brown-light max-w-2xl mx-auto mb-9 leading-relaxed">
-            Organiza tus notas de predicación, recibe devocionales diarios y
+            Organiza tus notas de predicación, escribe reflexiones y
             guarda los versículos que marcan tu caminar.
           </p>
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
@@ -208,39 +207,6 @@ export default function Home() {
   const firstName =
     session.user?.name?.split(" ")[0] || session.user?.email?.split("@")[0] || "Usuario";
 
-  const quickLinks = [
-    {
-      href: "/devotionals",
-      icon: <FiSun className="w-5 h-5" />,
-      title: "Devocionales",
-      text: "Lectura y reflexión diaria",
-    },
-    {
-      href: "/sermons",
-      icon: <FiBookOpen className="w-5 h-5" />,
-      title: "Sermones",
-      text: "Tus notas de predicación",
-    },
-    {
-      href: "/versiculos",
-      icon: <FiBookmark className="w-5 h-5" />,
-      title: "Versículos",
-      text: "Busca y guarda favoritos",
-    },
-    {
-      href: "/sermons/insights",
-      icon: <FiBarChart2 className="w-5 h-5" />,
-      title: "Estadísticas",
-      text: "Nube de palabras y más citados",
-    },
-    {
-      href: "/notes",
-      icon: <FiBook className="w-5 h-5" />,
-      title: "Diario",
-      text: "Tu registro personal",
-    },
-  ];
-
   return (
     <main className="min-h-screen bg-gradient-to-br from-selapp-beige via-selapp-cream to-white pb-16">
       {/* Header - solo móvil */}
@@ -257,40 +223,13 @@ export default function Home() {
           </h1>
         </div>
 
-        {/* Grid principal */}
-        <div className="grid lg:grid-cols-3 gap-8">
-          {/* Columna izquierda */}
-          <div className="lg:col-span-2 space-y-6">
-            {/* Tarjeta de Racha y Progreso de Lectura */}
-            <div className="bg-white dark:bg-card rounded-2xl shadow-sm border border-selapp-brown/10 dark:border-border p-5 sm:p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-2xl bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center text-2xl shrink-0">
-                  🔥
-                </div>
-                <div>
-                  <h3 className="font-semibold text-foreground text-base">
-                    Racha de lectura diaria
-                  </h3>
-                  <p className="text-xs text-muted-foreground">
-                    Mantén tu constancia espiritual diaria en tus devocionales y progreso
-                  </p>
-                </div>
-              </div>
-              <div className="flex items-center gap-6 w-full sm:w-auto justify-between sm:justify-end">
-                <div className="text-center">
-                  <span className="block text-xl font-bold text-foreground">5 días</span>
-                  <span className="text-[11px] text-muted-foreground uppercase tracking-wider">Racha actual</span>
-                </div>
-                <div className="h-8 w-px bg-border" />
-                <Link
-                  href="/devotionals"
-                  className="px-4 py-2 rounded-xl bg-primary text-primary-foreground text-xs font-medium hover:bg-primary/90 transition-colors"
-                >
-                  Continuar lectura
-                </Link>
-              </div>
-            </div>
-
+        <div className="mx-auto max-w-3xl space-y-6">
+          <Link href="/reflections" className="flex items-center gap-4 rounded-2xl bg-card p-5 border border-border shadow-sm hover:border-primary">
+            <FiBookOpen size={26} className="text-primary shrink-0"/>
+            <div className="flex-1"><h2 className="text-xl font-serif font-semibold">Vuelve a tus prédicas</h2>
+            <p className="text-sm text-muted-foreground">Relee un sermón, anota lo que aprendiste y organízalo por temas.</p></div>
+            <FiChevronRight className="shrink-0"/>
+          </Link>
             <VerseOfTheDay />
             <SermonCounter />
 
@@ -309,29 +248,6 @@ export default function Home() {
             </div>
           </div>
 
-          {/* Columna derecha — accesos rápidos */}
-          <div>
-            <h2 className="text-sm font-semibold text-selapp-brown uppercase tracking-wide mb-4">
-              Accesos rápidos
-            </h2>
-            <div className="space-y-3">
-              {quickLinks.map((l) => (
-                <Link key={l.href} href={l.href} className="block group">
-                  <div className="selapp-card p-4 flex items-center gap-4 group-hover:border-selapp-accent/40">
-                    <span className="w-11 h-11 rounded-xl bg-selapp-beige flex items-center justify-center text-selapp-brown shrink-0 group-hover:bg-selapp-accent/20 transition-colors">
-                      {l.icon}
-                    </span>
-                    <span className="flex-1 min-w-0">
-                      <span className="block font-semibold text-selapp-brown">{l.title}</span>
-                      <span className="block text-xs text-selapp-brown-light truncate">{l.text}</span>
-                    </span>
-                    <FiChevronRight className="w-4 h-4 text-selapp-brown/30 group-hover:text-selapp-accent group-hover:translate-x-0.5 transition-all shrink-0" />
-                  </div>
-                </Link>
-              ))}
-            </div>
-          </div>
-        </div>
       </div>
     </main>
   );

@@ -63,12 +63,13 @@ export default function PushNotificationSetup() {
   const registerServiceWorker = useCallback(async () => {
     try {
       const registration = await navigator.serviceWorker.register("/service-worker.js", {
-        scope: "/"
+        scope: "/", updateViaCache: "none"
       });
       
       await navigator.serviceWorker.ready;
       console.log("✅ Service Worker registrado y activo:", registration);
 
+      if (!registration.pushManager) return;
       // Verificar si ya está suscrito
       const subscription = await registration.pushManager.getSubscription();
       setIsSubscribed(!!subscription);
@@ -122,6 +123,7 @@ export default function PushNotificationSetup() {
   useEffect(() => {
     if (!session) return;
 
+    if ("serviceWorker" in navigator) void registerServiceWorker();
     // Verificar soporte de notificaciones
     if (!("Notification" in window)) {
       console.log("Este navegador no soporta notificaciones");
@@ -130,10 +132,7 @@ export default function PushNotificationSetup() {
 
     setPermission(Notification.permission);
 
-    // Registrar service worker
-    if ("serviceWorker" in navigator) {
-      registerServiceWorker();
-    }
+
 
     // Renovar suscripción cada vez que se carga la app si ya hay permiso
     if (Notification.permission === "granted") {

@@ -13,9 +13,9 @@ const inter = Inter({ subsets: ["latin"], variable: "--font-sans" });
 const lora = Lora({ subsets: ["latin"], variable: "--font-serif" });
 
 export const metadata: Metadata = {
-  title: "Selapp — Devocionales y Notas",
+  title: "Selapp — Sermones y Reflexiones",
   description:
-    "Selapp: devocionales diarios y notas de predicación con un diseño elegante, cálido y moderno.",
+    "Selapp: reflexiones personales y notas de predicación con un diseño elegante, cálido y moderno.",
   manifest: "/manifest.json",
   icons: {
     icon: "/favicon.png",

@@ -23,6 +23,9 @@ export default withAuth(
 export const config = {
   matcher: [
     '/sermons/:path*',
+    '/reflections/:path*',
+    '/churches/:path*',
+    '/settings/:path*',
     '/devotionals/:path*',
     '/notes/:path*',
     '/api/sermons/:path*',

@@ -8,7 +8,10 @@ export async function POST(request: Request) {
     const authHeader = request.headers.get("authorization");
     const expectedSecret = process.env.N8N_WEBHOOK_SECRET;
 
-    if (expectedSecret && authHeader !== `Bearer ${expectedSecret}`) {
+    if (!expectedSecret) {
+      return NextResponse.json({ error: "Integración no configurada" }, { status: 503 });
+    }
+    if (authHeader !== `Bearer ${expectedSecret}`) {
       return NextResponse.json({ error: "No autorizado" }, { status: 401 });
     }
 

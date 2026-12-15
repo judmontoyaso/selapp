@@ -44,6 +44,8 @@ export default async function SermonsPage(props: { searchParams: Promise<any> | 
     ...(searchQuery.trim() !== "" ? {
       OR: [
         { title: { contains: searchQuery, mode: "insensitive" } },
+        { series: { contains: searchQuery, mode: "insensitive" } },
+          { church: { contains: searchQuery, mode: "insensitive" } },
         { pastor: { contains: searchQuery, mode: "insensitive" } },
         {
           messages: {

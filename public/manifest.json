@@ -1,7 +1,7 @@
 {
-  "name": "selapp — Devocionales y Notas",
-  "short_name": "selapp",
-  "description": "Selapp: devocionales diarios y notas de predicación. Diseño elegante, cálido y moderno.",
+  "name": "Selapp — Sermones y Reflexiones",
+  "short_name": "Selapp",
+  "description": "Organiza prédicas por series, guarda tus notas y lleva tus reflexiones a la práctica.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#FAF5EB",

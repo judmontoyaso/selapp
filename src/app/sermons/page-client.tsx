@@ -1,5 +1,7 @@
 "use client";
 
+import {SeriesField} from "@/components/SermonExtras";
+import { SermonDirectoryFields } from "@/components/ChurchDirectory";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -14,6 +16,8 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 interface Sermon {
   id: string;
   title: string;
+  church?: string | null;
+  series?: string | null;
   pastor: string;
   date: string;
   _count: {
@@ -43,10 +47,11 @@ export default function SermonsClient({
   const [sermonToDelete, setSermonToDelete] = useState<{ id: string; title: string } | null>(null);
   const [deletingSermon, setDeletingSermon] = useState(false);
 
+  const [creating, setCreating] = useState(false);
   const [showModal, setShowModal] = useState(false);
   const [newSermon, setNewSermon] = useState({
     title: "",
-    pastor: "",
+    church: "", pastor: "", series:"",
     date: new Date().toISOString().split("T")[0],
   });
 
@@ -151,11 +156,14 @@ export default function SermonsClient({
 
   const handleCreateSermon = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (creating) return;
+    if (!newSermon.title.trim() || !newSermon.pastor.trim()) return void toast.warning("Indica el título y el predicador");
+    setCreating(true);
     try {
       const res = await fetch("/api/sermons", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(newSermon),
+        body: JSON.stringify({...newSermon, series:newSermon.series.trim()||null, church:newSermon.church || null}),
       });
 
       if (res.ok) {
@@ -163,14 +171,16 @@ export default function SermonsClient({
         setShowModal(false);
         setNewSermon({
           title: "",
-          pastor: "",
+          church: "", pastor: "", series:"",
           date: new Date().toISOString().split("T")[0],
         });
         // Redirigir al sermón recién creado en modo editar
         router.push(`/sermons/${createdSermon.id}?mode=chat`);
-      }
-    } catch (error) {
-      console.error("Error creating sermon:", error);
+      } else toast.error("No se pudo crear el sermón");
+    } catch {
+      toast.error("No se pudo crear el sermón");
+    } finally {
+      setCreating(false);
     }
   };
 
@@ -185,7 +195,7 @@ export default function SermonsClient({
           Organiza y gestiona tus notas dominicales y predicaciones.
         </p>
 
-        <div className="mb-10 flex justify-start">
+        <div className="mb-10 flex flex-wrap gap-4 items-center">
           <button
             onClick={() => setShowModal(true)}
             className="group relative inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full text-white font-medium bg-gradient-to-r from-selapp-brown to-selapp-accent shadow-md hover:shadow-xl transition-all hover:-translate-y-0.5"
@@ -195,13 +205,14 @@ export default function SermonsClient({
             <FiPlus className="w-5 h-5 relative z-10" />
             <span className="relative z-10 border-l border-white/20 pl-2">Crear Sermón</span>
           </button>
+          <Link className="text-sm font-medium text-primary underline underline-offset-4" href="/churches">Iglesias y predicadores</Link>
         </div>
 
         {/* Buscador Profundo */}
         <SearchBar
           onSearch={handleSearch}
           initialValue={searchQuery}
-          placeholder="Buscar un sermón, nota, o frase..."
+          placeholder="Buscar por título, iglesia, predicador o serie…"
         />
 
         {loading || isSearching ? (
@@ -220,7 +231,7 @@ export default function SermonsClient({
             </h3>
             <p className="text-selapp-brown-light mb-8 text-base">
               {searchQuery
-                ? `No hay coincidencias en títulos, pastores o contenido para "${searchQuery}".`
+                ? `No hay coincidencias en títulos, iglesias, predicadores o contenido para "${searchQuery}".`
                 : "Comienza a guardar tus predicaciones usando nuestro formato estilo chat."}
             </p>
             {!searchQuery && (
@@ -271,8 +282,8 @@ export default function SermonsClient({
                     <h3 className="text-xl font-bold text-selapp-brown mb-2 group-hover:text-selapp-brown-dark transition-colors">
                       {sermon.title}
                     </h3>
-                    <p className="text-selapp-brown-light text-sm mb-2">
-                      Pastor: {sermon.pastor}
+                    <p className="text-selapp-brown-light text-sm mb-2 break-words">
+                      {[sermon.church, sermon.pastor, sermon.series].filter(Boolean).join(" · ")}
                     </p>
                     <p className="text-selapp-brown-light text-xs">
                       {new Date(sermon.date).toLocaleDateString("es", {
@@ -303,13 +314,13 @@ export default function SermonsClient({
       {/* Modal para Crear Sermón */}
       {showModal && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-end sm:items-center justify-center z-50 p-0 sm:p-4">
-          <div className="bg-white rounded-t-3xl sm:rounded-3xl p-6 sm:p-8 w-full max-w-md shadow-2xl animate-in slide-in-from-bottom-5 sm:slide-in-from-bottom-0 sm:zoom-in-95 duration-200">
+          <div className="bg-card text-foreground max-h-[90dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl p-6 sm:p-8 w-full max-w-md shadow-2xl animate-in slide-in-from-bottom-5 sm:slide-in-from-bottom-0 sm:zoom-in-95 duration-200">
             <div className="flex justify-between items-center mb-6">
               <h2 className="text-xl sm:text-2xl font-bold text-selapp-brown">
                 Nuevo Sermón
               </h2>
               <button
-                onClick={() => setShowModal(false)}
+                onClick={() => { setShowModal(false); setNewSermon(prev=>({...prev,church:"",pastor:"",series:""})); }}
                 className="sm:hidden text-gray-400 hover:text-gray-600 p-2"
               >
                 ✕
@@ -327,26 +338,14 @@ export default function SermonsClient({
                   onChange={(e) =>
                     setNewSermon({ ...newSermon, title: e.target.value })
                   }
-                  className="w-full px-4 py-3 rounded-xl border border-selapp-brown/20 focus:border-selapp-brown focus:ring-2 focus:ring-selapp-brown/20 outline-none transition-all"
+                  className="w-full bg-background text-foreground px-4 py-3 rounded-xl border border-selapp-brown/20 focus:border-selapp-brown focus:ring-2 focus:ring-selapp-brown/20 outline-none transition-all"
                   placeholder="Título del sermón"
                   autoFocus
                 />
               </div>
-              <div>
-                <label className="block text-sm font-medium text-selapp-brown mb-1 sm:mb-2">
-                  Pastor
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={newSermon.pastor}
-                  onChange={(e) =>
-                    setNewSermon({ ...newSermon, pastor: e.target.value })
-                  }
-                  className="w-full px-4 py-3 rounded-xl border border-selapp-brown/20 focus:border-selapp-brown focus:ring-2 focus:ring-selapp-brown/20 outline-none transition-all"
-                  placeholder="Nombre del pastor"
-                />
-              </div>
+              <SermonDirectoryFields create value={newSermon}
+                onChange={pair => setNewSermon(prev => ({...prev,...pair,series:prev.pastor===pair.pastor&&prev.church===pair.church?prev.series:""}))} />
+              <SeriesField value={newSermon} onChange={series=>setNewSermon(prev=>({...prev,series}))}/>
               <div>
                 <label className="block text-sm font-medium text-selapp-brown mb-1 sm:mb-2">
                   Fecha
@@ -358,22 +357,22 @@ export default function SermonsClient({
                   onChange={(e) =>
                     setNewSermon({ ...newSermon, date: e.target.value })
                   }
-                  className="w-full px-4 py-3 rounded-xl border border-selapp-brown/20 focus:border-selapp-brown focus:ring-2 focus:ring-selapp-brown/20 outline-none transition-all"
+                  className="w-full bg-background text-foreground px-4 py-3 rounded-xl border border-selapp-brown/20 focus:border-selapp-brown focus:ring-2 focus:ring-selapp-brown/20 outline-none transition-all"
                 />
               </div>
               <div className="flex gap-3 pt-6 pb-2 sm:pb-0">
                 <button
                   type="button"
-                  onClick={() => setShowModal(false)}
+                  onClick={() => { setShowModal(false); setNewSermon(prev=>({...prev,church:"",pastor:"",series:""})); }}
                   className="hidden sm:block flex-1 px-6 py-3 rounded-xl border border-selapp-brown/20 text-selapp-brown hover:bg-selapp-beige transition-all"
                 >
                   Cancelar
                 </button>
                 <button
-                  type="submit"
+                  type="submit" disabled={creating}
                   className="flex-1 px-6 py-3 rounded-xl bg-selapp-brown hover:bg-selapp-brown-dark text-white transition-all shadow-lg hover:shadow-xl font-medium"
                 >
-                  Crear Sermón
+                  {creating ? "Guardando…" : "Crear Sermón"}
                 </button>
               </div>
             </form>
@@ -384,7 +383,7 @@ export default function SermonsClient({
         open={!!sermonToDelete}
         onOpenChange={(open) => !open && setSermonToDelete(null)}
         title="Eliminar sermón"
-        description={`¿Estás seguro de que quieres eliminar el sermón "${sermonToDelete?.title}"? Esta acción no se puede deshacer.`}
+        description={`¿Estás seguro de que quieres eliminar el sermón "${sermonToDelete?.title}"? También se eliminarán sus notas, tu reflexión y los temas asociados. Esta acción no se puede deshacer.`}
         confirmLabel="Eliminar"
         variant="destructive"
         loading={deletingSermon}

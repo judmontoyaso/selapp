@@ -1,5 +1,7 @@
 "use client";
 
+import {SeriesField,ExportMessages} from "@/components/SermonExtras";
+import { SermonDirectoryFields } from "@/components/ChurchDirectory";
 import { useEffect, useState, useRef, useCallback } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -26,6 +28,8 @@ interface Message {
 interface Sermon {
   id: string;
   title: string;
+  church?: string | null;
+  series?: string | null;
   pastor: string;
   date: string;
   messages: Message[];
@@ -44,6 +48,8 @@ export default function SermonChatPage() {
   const [editingContent, setEditingContent] = useState("");
   const [editingSermon, setEditingSermon] = useState(false);
   const [editTitle, setEditTitle] = useState("");
+  const [editSeries,setEditSeries]=useState("");
+  const [editChurch, setEditChurch] = useState("");
   const [editPastor, setEditPastor] = useState("");
   const [viewMode, setViewMode] = useState<'document' | 'chat'>(
     searchParams.get('mode') === 'chat' ? 'chat' : 'document'
@@ -303,13 +309,15 @@ export default function SermonChatPage() {
 
   const handleEditSermon = () => {
     setEditTitle(sermon?.title || "");
+    setEditSeries(sermon?.series||"");
+    setEditChurch(sermon?.church || "");
     setEditPastor(sermon?.pastor || "");
     setEditingSermon(true);
   };
 
   const handleSaveSermon = async () => {
     if (!editTitle.trim() || !editPastor.trim()) {
-      toast.warning("El título y el pastor son obligatorios");
+      toast.warning("El título y el predicador son obligatorios");
       return;
     }
 
@@ -318,7 +326,7 @@ export default function SermonChatPage() {
       const response = await fetch(`/api/sermons/${params.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title: editTitle, pastor: editPastor }),
+        body: JSON.stringify({ title: editTitle, pastor: editPastor, series:editSeries.trim()||null,church: editChurch || null }),
       });
 
       if (response.ok) {
@@ -422,22 +430,20 @@ export default function SermonChatPage() {
             {/* Título e Info del Sermón */}
             <div className="flex-1 min-w-0">
               {editingSermon ? (
-                <div className="flex flex-col sm:flex-row w-full gap-2">
+                <div className="flex flex-col w-full gap-2 max-h-[65dvh] overflow-y-auto">
                   <input
                     type="text"
                     value={editTitle}
                     onChange={(e) => setEditTitle(e.target.value)}
-                    className="flex-1 px-3 py-2 rounded-xl text-selapp-brown font-bold text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-white/50 shadow-inner"
+                    className="bg-card text-foreground px-3 py-2 rounded-xl font-bold text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-white/50 shadow-inner"
                     placeholder="Título del sermón"
                     autoFocus
                   />
-                  <input
-                    type="text"
-                    value={editPastor}
-                    onChange={(e) => setEditPastor(e.target.value)}
-                    className="w-full sm:w-36 px-3 py-2 rounded-xl text-selapp-brown text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-white/50 shadow-inner"
-                    placeholder="Pastor"
-                  />
+                  <div className="w-full rounded-2xl bg-card p-4">
+                    <SermonDirectoryFields value={{church:editChurch,pastor:editPastor}}
+                      onChange={pair=>{setEditChurch(pair.church);setEditPastor(pair.pastor);setEditSeries("");}}/>
+                    <SeriesField value={{pastor:editPastor,church:editChurch,series:editSeries}} onChange={setEditSeries}/>
+                  </div>
                   <div className="flex gap-2">
                     <button onClick={handleSaveSermon} disabled={uploading} className="flex-1 sm:flex-none bg-green-500 hover:bg-green-600 px-4 py-2 rounded-xl transition-colors flex items-center justify-center gap-1.5 text-sm font-semibold disabled:opacity-50 shadow">
                       <FiCheck className="w-4 h-4" />
@@ -458,13 +464,13 @@ export default function SermonChatPage() {
                     <button
                       onClick={handleEditSermon}
                       className="text-white/50 hover:text-white p-1 rounded-lg transition-colors flex-shrink-0 hover:bg-white/10"
-                      title="Editar título y pastor"
+                      title="Editar datos del sermón"
                     >
                       <FiEdit2 className="w-3.5 h-3.5" />
                     </button>
                   </div>
                   <p className="text-xs text-white/60 truncate mt-0.5">
-                    {sermon.pastor} · {formatDate(sermon.date)}
+                    {[sermon.church, sermon.pastor, sermon.series].filter(Boolean).join(" · ")} · {formatDate(sermon.date)}
                   </p>
                 </div>
               )}
@@ -473,6 +479,7 @@ export default function SermonChatPage() {
             {/* Botones Compartir y Nueva Nota */}
             {!editingSermon && (
               <div className="flex items-center gap-2 flex-shrink-0">
+                <ExportMessages sermon={sermon}/>
                 <button
                   onClick={handleShare}
                   disabled={sharing}
@@ -538,7 +545,7 @@ export default function SermonChatPage() {
               <div className="mb-8 pb-6 border-b border-selapp-brown/10">
                 <h1 className="text-3xl font-bold text-selapp-brown mb-2">{sermon.title}</h1>
                 <p className="text-selapp-brown-light">
-                  Pastor: {sermon.pastor} • {formatDate(sermon.date)}
+                  {[sermon.church, sermon.pastor, sermon.series].filter(Boolean).join(" · ")} • {formatDate(sermon.date)}
                 </p>
               </div>
 

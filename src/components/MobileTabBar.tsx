@@ -6,7 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import {
   Home,
-  Sun,
+  NotebookPen,
   BookOpen,
   BookText,
   Bookmark,
@@ -17,7 +17,7 @@ import {
 
 export const MOBILE_TABS = [
   { label: "Inicio", path: "/", icon: Home },
-  { label: "Devocionales", path: "/devotionals", icon: Sun },
+  { label: "Reflexión", path: "/reflections", icon: NotebookPen },
   { label: "Sermones", path: "/sermons", icon: BookOpen },
   { label: "Diario", path: "/notes", icon: BookText },
 ];
@@ -60,7 +60,7 @@ export default function MobileTabBar() {
     } else if (type === "diary") {
       router.push("/notes");
     } else if (type === "devotional") {
-      router.push("/devotionals");
+      router.push("/reflections");
     } else if (type === "verses") {
       router.push("/versiculos");
     }
@@ -80,7 +80,7 @@ export default function MobileTabBar() {
         aria-label="Navegación móvil inferior"
       >
         <div className="flex items-center justify-around h-16 relative px-2">
-          {/* Tabs 1 y 2: Inicio y Devocionales */}
+          {/* Tabs 1 y 2: Inicio y Reflexión */}
           {MOBILE_TABS.slice(0, 2).map((tab) => {
             const Icon = tab.icon;
             const active = isTabActive(tab.path);
@@ -217,10 +217,10 @@ export default function MobileTabBar() {
                 className="bg-muted/40 hover:bg-muted/80 border border-border/60 rounded-2xl p-4 flex flex-col items-center justify-center text-center transition-all cursor-pointer group hover:scale-[1.02] active:scale-95"
               >
                 <div className="w-11 h-11 bg-primary/10 text-primary dark:bg-primary/20 dark:text-accent rounded-2xl flex items-center justify-center mb-2 group-hover:scale-110 transition-transform shadow-2xs">
-                  <Sun className="w-5 h-5" />
+                  <NotebookPen className="w-5 h-5" />
                 </div>
-                <span className="text-xs font-semibold text-foreground block">Devocional</span>
-                <span className="text-[10px] text-muted-foreground block mt-0.5">Lectura de hoy</span>
+                <span className="text-xs font-semibold text-foreground block">Reflexión</span>
+                <span className="text-[10px] text-muted-foreground block mt-0.5">Volver a una prédica</span>
               </button>
 
               <button

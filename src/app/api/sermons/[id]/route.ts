@@ -1,3 +1,4 @@
+import { cleanLabel } from "@/lib/churches";
 import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
 import { authorizeOwner } from "@/lib/sermon-owner";
@@ -45,14 +46,23 @@ export async function PUT(request: Request, context: any) {
 
     const body = await request.json();
     const { title, pastor, date } = body;
+    if ("pastor" in body && (typeof pastor !== "string" || !pastor.trim())) {
+      return NextResponse.json({error:"Indica el predicador"}, {status:400});
+    }
+    const series=body.series==null||body.series===""?null:cleanLabel(body.series);
+    if(body.series!=null&&body.series!==""&&!series)return NextResponse.json({error:"Serie inválida"},{status:400});
+    const church = body.church == null ? null : cleanLabel(body.church);
+    if (body.church != null && !church) return NextResponse.json({error:"Iglesia inválida"}, {status:400});
 
     const sermon = await prisma.sermons.update({
       where: {
         id: params.id,
       },
       data: {
+        ...("series" in body && {series}),
+        ...("church" in body && { church }),
         ...(title && { title }),
-        ...(pastor && { pastor }),
+        ...(pastor && { pastor: pastor.trim() }),
         ...(date && { date: new Date(date) }),
       },
     });

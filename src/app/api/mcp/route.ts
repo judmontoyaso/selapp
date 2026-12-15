@@ -311,6 +311,7 @@ interface AuthenticatedMcpUser {
   id: string;
   email: string;
   name?: string | null;
+  keyId?: string;
   keyName: string;
   permissions: string[];
 }
@@ -413,6 +414,7 @@ async function authenticateAndResolveUser(req: Request): Promise<AuthenticatedMc
         id: apiKeyRecord.user.id,
         email: apiKeyRecord.user.email,
         name: apiKeyRecord.user.name,
+        keyId: apiKeyRecord.id,
         keyName: apiKeyRecord.name,
         permissions,
       };
@@ -973,7 +975,85 @@ async function executeTool(name: string, args: Record<string, any>, userId: stri
 }
 
 // Procesa un mensaje JSON-RPC respetando los permisos de la clave MCP
-async function handleJsonRpc(req: Request, body: any, authUser: AuthenticatedMcpUser) {
+async function handleJsonRpc(
+  req: Request,
+  body: any,
+  user: AuthenticatedMcpUser,
+) {
+  const occurredAt = new Date();
+  const response = await dispatchRpc(req, body ?? {}, user);
+  const method = body?.method;
+  if (method === "ping" || method === "notifications/initialized")
+    return response;
+  let action = "unknown",
+    category = "other";
+  let denied = false;
+  if (method === "tools/call") {
+    const tool = body?.params?.name;
+    if (
+      typeof tool === "string" &&
+      Object.prototype.hasOwnProperty.call(TOOL_PERMISSION_MAP, tool)
+    ) {
+      action = tool;
+      category = TOOL_PERMISSION_MAP[tool];
+      denied = !user.permissions.includes(category);
+    }
+  } else if (method === "resources/read") {
+    const resource = MCP_RESOURCES.find((r) => r.uri === body?.params?.uri);
+    action = resource?.uri ?? "resources/read";
+    category = "read";
+    denied = !user.permissions.includes("read");
+  } else if (["initialize", "tools/list", "resources/list"].includes(method)) {
+    action = method;
+    category = method === "initialize" ? "connection" : "read";
+  }
+  const failed =
+    response?.error ||
+    (response?.result as { isError?: boolean } | undefined)?.isError;
+  const outcome = failed
+    ? denied && body?.jsonrpc === "2.0"
+      ? "denied"
+      : "error"
+    : "ok";
+  await recordActivity(user, { action, category, outcome, occurredAt });
+  return response;
+}
+
+async function recordActivity(
+  user: AuthenticatedMcpUser,
+  event: {
+    action: string;
+    category: string;
+    outcome: string;
+    occurredAt: Date;
+  },
+) {
+  // Only server-defined codes. Never persist request/response data or error details.
+  try {
+    const userId = user.id;
+    await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`;
+      await tx.mcpActivity.create({
+        data: { userId, keyId: user.keyId ?? null, ...event },
+      });
+      const cutoff = await tx.mcpActivity.findFirst({
+        where: { userId },
+        orderBy: { id: "desc" },
+        skip: 500,
+        select: { id: true },
+      });
+      if (cutoff)
+        await tx.mcpActivity.deleteMany({
+          where: { userId, id: { lte: cutoff.id } },
+        });
+    });
+  } catch {
+    // An executed mutation must never be repeated because logging failed.
+    console.warn("No se pudo registrar la actividad MCP.");
+  }
+}
+
+async function dispatchRpc(req: Request, body: any, authUser: AuthenticatedMcpUser) {
   const { jsonrpc, id, method, params } = body;
   const { id: userId, permissions, keyName } = authUser;
 
@@ -1248,6 +1328,8 @@ export async function GET(request: Request) {
   }
 
   const accept = request.headers.get("accept") || "";
+  const streamRequested=accept.includes("text/event-stream");
+  await recordActivity(user,{action:streamRequested?"stream":"info",category:streamRequested?"connection":"read",outcome:"ok",occurredAt:new Date()});
 
   // Si el cliente solicita SSE
   if (accept.includes("text/event-stream")) {
