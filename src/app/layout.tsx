@@ -15,18 +15,18 @@ const lora = Lora({ subsets: ["latin"], variable: "--font-serif" });
 export const metadata: Metadata = {
   title: "Selapp — Sermones y Reflexiones",
   description:
-    "Selapp: reflexiones personales y notas de predicación con un diseño elegante, cálido y moderno.",
+    "Tu fe continúa después del amén. Organiza tus sermones, versículos y reflexiones.",
   manifest: "/manifest.json",
   icons: {
-    icon: "/favicon.png",
-    apple: "/icon-192x192.png",
+    icon: [{url:"/vuelo/favicon.svg",type:"image/svg+xml"},{url:"/vuelo/favicon-32.png",sizes:"32x32",type:"image/png"}],
+    apple: "/vuelo/apple-touch-180.png",
   },
 };
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#FAF5EB" },
-    { media: "(prefers-color-scheme: dark)", color: "#171413" },
+    { media: "(prefers-color-scheme: light)", color: "#FCF9F2" },
+    { media: "(prefers-color-scheme: dark)", color: "#171818" },
   ],
 };
 
@@ -37,10 +37,6 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="es" suppressHydrationWarning>
-      <head>
-        <link rel="icon" href="/favicon.png" />
-        <link rel="apple-touch-icon" href="/icon-192x192.png" />
-      </head>
       <body
         className={`${inter.variable} ${lora.variable} font-sans min-h-screen flex flex-col bg-background text-foreground antialiased selection:bg-accent/20 selection:text-foreground transition-colors duration-200`}
       >

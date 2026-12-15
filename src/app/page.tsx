@@ -3,10 +3,12 @@
 import { useState, useEffect } from "react";
 import { useSession } from "next-auth/react";
 import Link from "next/link";
+import Image from "next/image";
+import { ThemeToggle } from "@/components/ui/theme-toggle";
 import AuthButtons from "@/components/AuthButtons";
 import SermonCounter from "@/components/SermonCounter";
 import VerseOfTheDay from "@/components/VerseOfTheDay";
-import Logo, { LogoMark } from "@/components/Logo";
+import Logo, { LogoMark, slogan } from "@/components/Logo";
 import WordCloud from "@/components/WordCloud";
 import {
   FiMessageSquare,
@@ -23,7 +25,7 @@ const FEATURES = [
   {
     icon: <FiMessageSquare className="w-6 h-6" />,
     title: "Notas de sermones",
-    text: "Toma notas en vivo con una interfaz tipo chat, adjunta imágenes y compártelas con un link.",
+    text: "Toma notas en vivo, adjunta imágenes y comparte tus mensajes con un enlace.",
   },
   {
     icon: <FiSun className="w-6 h-6" />,
@@ -44,8 +46,8 @@ const FEATURES = [
 
 const BENEFITS = [
   { title: "100% en la nube", text: "Tus notas te siguen a cualquier dispositivo" },
-  { title: "Privado y seguro", text: "Solo tú ves tus datos; compartes solo lo que decides" },
-  { title: "Funciona sin conexión", text: "Instálala como app y úsala donde estés" },
+  { title: "Reflexiones personales", text: "Tus compromisos quedan fuera de los enlaces compartidos" },
+  { title: "Acceso desde tu móvil", text: "Instala la web o usa la aplicación de Android" },
   { title: "Diseño cálido y limpio", text: "Pensada para concentrarte en lo importante" },
 ];
 
@@ -76,7 +78,7 @@ export default function Home() {
   // Loading state
   if (status === "loading") {
     return (
-      <main className="min-h-screen bg-gradient-to-br from-selapp-beige via-selapp-cream to-white flex items-center justify-center">
+      <main className="min-h-screen bg-background flex items-center justify-center">
         <div className="flex flex-col items-center gap-4">
           <LogoMark className="w-12 h-12 animate-pulse" />
           <p className="text-selapp-brown-light text-sm">Cargando…</p>
@@ -88,40 +90,25 @@ export default function Home() {
   // ─── Landing para usuarios no autenticados ───────────────────────────────
   if (!session) {
     return (
-      <main className="min-h-screen bg-gradient-to-br from-selapp-beige via-selapp-cream to-white">
-        {/* Navbar */}
-        <header className="container mx-auto max-w-6xl px-4 py-5 flex items-center justify-between">
-          <Logo size={36} />
-          <AuthButtons />
+      <main className="min-h-screen bg-background">
+        <header className="hidden sm:flex mx-auto max-w-6xl px-6 py-6 items-center justify-between">
+          <Logo size={42} />
+          <div className="flex items-center gap-4"><ThemeToggle/><AuthButtons /></div>
         </header>
-
-        {/* Hero */}
-        <section className="container mx-auto max-w-3xl px-4 pt-14 sm:pt-20 pb-16 text-center">
-          <span className="inline-flex items-center gap-2 bg-white/70 border border-selapp-brown/10 text-selapp-brown text-xs sm:text-sm font-medium px-4 py-1.5 rounded-full mb-6 shadow-sm">
-            <span aria-hidden>🌱</span> Reflexiones, sermones y versículos en un solo lugar
-          </span>
-          <h1 className="font-serif text-4xl sm:text-6xl font-semibold text-selapp-brown-dark leading-tight mb-6 text-balance">
-            Cultiva tu vida espiritual,
-            <br />
-            <em className="text-selapp-brown not-italic border-b-4 border-selapp-accent/50">un día a la vez</em>
-          </h1>
-          <p className="text-lg sm:text-xl text-selapp-brown-light max-w-2xl mx-auto mb-9 leading-relaxed">
-            Organiza tus notas de predicación, escribe reflexiones y
-            guarda los versículos que marcan tu caminar.
-          </p>
-          <div className="flex flex-col sm:flex-row gap-3 justify-center">
-            <Link
-              href="/auth/signup"
-              className="px-8 py-3.5 bg-selapp-brown text-white rounded-full font-semibold text-base hover:bg-selapp-brown-dark transition-all shadow-md hover:shadow-lg"
-            >
-              Crear cuenta gratis
-            </Link>
-            <Link
-              href="/auth/signin"
-              className="px-8 py-3.5 bg-white text-selapp-brown rounded-full font-semibold text-base border border-selapp-brown/20 hover:border-selapp-brown/50 hover:bg-selapp-beige/60 transition-all"
-            >
-              Iniciar sesión
-            </Link>
+        <section className="mx-auto grid max-w-6xl items-center content-center min-h-[100svh] sm:min-h-0 gap-7 px-6 py-6 text-center sm:pt-14 sm:pb-24 lg:grid-cols-2 lg:gap-14 lg:text-left">
+          <div className="relative sm:hidden">
+            <Logo size={44}/>
+            <div className="absolute right-0 top-1/2 -translate-y-1/2"><ThemeToggle/></div>
+          </div>
+          <Image src="/vuelo/horizonte.svg" width={720} height={300} alt="" priority className="w-full max-w-xl mx-auto rounded-3xl lg:order-last"/>
+          <div>
+            <h1 className="font-serif text-[30px] font-semibold leading-[1.18] text-foreground text-balance mx-auto max-w-[310px] sm:max-w-none sm:text-[52px]">{slogan}</h1>
+            <p className="mt-3 text-base sm:text-lg text-muted-foreground max-w-lg mx-auto lg:mx-0">Organiza tus notas de predicación, escribe reflexiones y guarda los versículos que marcan tu caminar.</p>
+            <div className="flex flex-col sm:flex-row gap-2 sm:gap-3 justify-center lg:justify-start mt-7">
+              <Link href="/auth/signup" className="px-7 py-3.5 rounded-2xl font-semibold bg-selapp-gold text-[#171818] hover:brightness-105">Crear mi cuenta</Link>
+              <Link href="/auth/signin" className="px-7 py-3.5 rounded-2xl border border-border font-semibold text-primary hover:bg-muted">Ya tengo cuenta</Link>
+            </div>
+            <Link href="/privacidad" className="inline-block mt-4 text-sm font-medium text-primary">Privacidad y datos</Link>
           </div>
         </section>
 
@@ -144,7 +131,7 @@ export default function Home() {
 
         {/* Beneficios */}
         <section className="container mx-auto max-w-4xl px-4 pb-20">
-          <div className="bg-white rounded-3xl shadow-sm border border-selapp-brown/10 p-8 sm:p-12">
+          <div className="bg-card rounded-3xl shadow-sm border border-selapp-brown/10 p-8 sm:p-12">
             <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-center text-selapp-brown-dark mb-10">
               ¿Por qué Selapp?
             </h2>
@@ -166,7 +153,7 @@ export default function Home() {
 
         {/* CTA final */}
         <section className="container mx-auto max-w-4xl px-4 pb-20">
-          <div className="bg-gradient-to-br from-selapp-brown to-selapp-brown-dark rounded-3xl px-8 py-12 sm:px-14 sm:py-16 text-center shadow-lg">
+          <div className="bg-gradient-to-br from-[#30312f] to-[#171818] rounded-3xl px-8 py-12 sm:px-14 sm:py-16 text-center shadow-lg">
             <h2 className="font-serif text-2xl sm:text-4xl font-semibold text-white mb-3">
               Comienza tu jornada hoy
             </h2>
@@ -188,7 +175,7 @@ export default function Home() {
           <div className="container mx-auto max-w-6xl px-4 py-8 flex flex-col sm:flex-row items-center justify-between gap-3">
             <Logo size={26} />
             <p className="text-xs text-selapp-brown-light">
-              Selapp — tu compañero espiritual digital
+              {slogan}
             </p>
           </div>
         </footer>
@@ -208,7 +195,7 @@ export default function Home() {
     session.user?.name?.split(" ")[0] || session.user?.email?.split("@")[0] || "Usuario";
 
   return (
-    <main className="min-h-screen bg-gradient-to-br from-selapp-beige via-selapp-cream to-white pb-16">
+    <main className="min-h-screen bg-background pb-16">
       {/* Header - solo móvil */}
       <header className="sm:hidden container mx-auto max-w-6xl px-4 py-5 flex items-center justify-between">
         <Logo size={34} />
@@ -218,9 +205,10 @@ export default function Home() {
         {/* Saludo */}
         <div className="mb-10">
           <p className="text-sm text-selapp-brown-light capitalize mb-1">{today}</p>
-          <h1 className="font-serif text-3xl md:text-4xl font-semibold text-selapp-brown-dark">
+          <h1 className="font-serif text-3xl md:text-4xl font-semibold text-foreground">
             {greeting}, {firstName}
           </h1>
+          <p className="mt-1 text-muted-foreground text-sm">{slogan}</p>
         </div>
 
         <div className="mx-auto max-w-3xl space-y-6">
@@ -234,7 +222,7 @@ export default function Home() {
             <SermonCounter />
 
             {/* Nube de palabras de Prédicas */}
-            <div className="bg-white rounded-2xl shadow-sm border border-selapp-brown/10 p-5 sm:p-6">
+            <div className="bg-card rounded-2xl shadow-sm border border-selapp-brown/10 p-5 sm:p-6">
               <h2 className="text-sm font-semibold text-selapp-brown mb-4 flex items-center gap-2 uppercase tracking-wide">
                 <FiCloud className="w-4 h-4 text-selapp-accent" /> Nube de palabras de tus sermones
               </h2>

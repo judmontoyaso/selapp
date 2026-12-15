@@ -56,13 +56,13 @@ const config: Config = {
 
         // Preserved brand colors for 100% backward compatibility
         selapp: {
-          brown: "#6B4E3D",
-          "brown-dark": "#4A3429",
-          "brown-light": "#8B6F5C",
-          beige: "#FAF5EB",
-          "beige-dark": "#F0E6D7",
-          cream: "#FFF9F0",
-          accent: "#D4A574",
+          brown: "hsl(var(--primary))",
+          "brown-dark": "hsl(var(--foreground))",
+          "brown-light": "hsl(var(--muted-foreground))",
+          beige: "hsl(var(--background))",
+          "beige-dark": "hsl(var(--muted))",
+          cream: "hsl(var(--card))",
+          accent: "hsl(var(--vuelo-detail))", gold: "hsl(var(--vuelo-gold))",
         },
       },
       keyframes: {

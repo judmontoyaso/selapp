@@ -49,8 +49,8 @@ export default function PushNotificationSetup() {
         // Enviar notificación de prueba inmediatamente
         registration.showNotification("¡Notificaciones Activadas! 🎉", {
           body: "Ahora recibirás avisos del versículo del día y recordatorios",
-          icon: "/icon-192x192.png",
-          badge: "/icon-192x192.png",
+          icon: "/vuelo/icono-192.png",
+          badge: "/vuelo/badge.png",
           tag: "welcome",
           requireInteraction: false,
         });

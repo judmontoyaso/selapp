@@ -18,7 +18,7 @@ interface PlacedWord extends CloudWord {
 
 // Rampa secuencial selapp (claro → oscuro = menos → más menciones).
 // Todas ≥ 4:1 de contraste sobre blanco; el accent no se usa para texto.
-const COLOR_RAMP = ["#8B6F5C", "#7A5D4A", "#5B4033", "#4A3429"];
+const COLOR_RAMP = ["var(--cloud-0)", "var(--cloud-1)", "var(--cloud-2)", "var(--cloud-3)"];
 
 const MIN_FONT = 14;
 const MAX_FONT = 50;

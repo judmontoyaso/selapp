@@ -170,7 +170,7 @@ export function ExportMessages({
         let y = 24;
         function write(text: string, size: number) {
           doc.setFontSize(size);
-          doc.setTextColor(size === 11 ? "#302722" : "#815437");
+          doc.setTextColor(size === 11 ? "#20201E" : "#8C5B08");
           for (const line of doc.splitTextToSize(text, 168)) {
             if (y > 273) {
               doc.addPage();

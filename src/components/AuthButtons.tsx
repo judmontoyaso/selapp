@@ -26,7 +26,7 @@ export default function AuthButtons() {
       </Link>
       <Link
         href="/auth/signup"
-        className="bg-selapp-brown text-white px-4 py-2 rounded-full text-sm hover:bg-selapp-brown-dark transition-all"
+        className="bg-selapp-gold text-[#171818] px-4 py-2 rounded-full text-sm font-semibold hover:brightness-105 transition-all"
       >
         Registrarse
       </Link>

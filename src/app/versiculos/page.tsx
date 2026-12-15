@@ -261,7 +261,7 @@ export default function VersiculosPage() {
           <button
             onClick={fetchRandom}
             disabled={loadingRandom}
-            className="w-full bg-gradient-to-r from-selapp-brown to-selapp-accent text-white font-semibold py-3 rounded-xl transition-all disabled:opacity-40 hover:shadow-md hover:-translate-y-0.5"
+            className="w-full bg-selapp-gold text-[#171818] font-semibold py-3 rounded-xl transition-all disabled:opacity-40 hover:shadow-md hover:-translate-y-0.5"
           >
             {loadingRandom ? "Cargando…" : "✨ Descubrir versículo"}
           </button>

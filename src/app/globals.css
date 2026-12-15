@@ -6,65 +6,77 @@
 
 @layer base {
   :root {
-    --background: 40 33% 96%;
-    --foreground: 20 29% 23%;
+    --background: 42.000 62.500% 96.863%;
+    --foreground: 60.000 3.226% 12.157%;
 
-    --card: 0 0% 100%;
-    --card-foreground: 20 29% 23%;
+    --card: 0.000 0.000% 100.000%;
+    --card-foreground: 60.000 3.226% 12.157%;
 
-    --popover: 0 0% 100%;
-    --popover-foreground: 20 29% 23%;
+    --popover: 0.000 0.000% 100.000%;
+    --popover-foreground: 60.000 3.226% 12.157%;
 
-    --primary: 22 28% 34%;
-    --primary-foreground: 40 33% 97%;
+    --primary: 60.000 3.226% 12.157%;
+    --primary-foreground: 40.800 100.000% 95.098%;
 
-    --secondary: 36 30% 90%;
-    --secondary-foreground: 22 28% 28%;
+    --secondary: 41.333 76.271% 88.431%;
+    --secondary-foreground: 60.000 3.226% 12.157%;
 
-    --muted: 36 20% 92%;
-    --muted-foreground: 24 16% 40%;
+    --muted: 41.538 39.394% 93.529%;
+    --muted-foreground: 39.000 10.870% 36.078%;
 
-    --accent: 36 35% 91%;
-    --accent-foreground: 20 29% 23%;
+    --accent: 41.333 76.271% 88.431%;
+    --accent-foreground: 60.000 3.226% 12.157%;
 
     --destructive: 0 72% 51%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 36 20% 86%;
-    --input: 36 20% 86%;
-    --ring: 22 28% 34%;
+    --border: 42.000 27.778% 85.882%;
+    --input: 42.000 27.778% 85.882%;
+    --ring: 37.727 89.189% 29.020%;
 
     --radius: 0.75rem;
+    --vuelo-gold: 40.114 84.541% 59.412%;
+    --vuelo-detail: 37.727 89.189% 29.020%;
+    --cloud-0: #8C6322;
+    --cloud-1: #74511A;
+    --cloud-2: #50422A;
+    --cloud-3: #20201E;
   }
 
   .dark {
-    --background: 24 12% 9%;
-    --foreground: 36 25% 93%;
+    --background: 180.000 2.128% 9.216%;
+    --foreground: 40.800 100.000% 95.098%;
 
-    --card: 24 12% 13%;
-    --card-foreground: 36 25% 93%;
+    --card: 120.000 1.449% 13.529%;
+    --card-foreground: 40.800 100.000% 95.098%;
 
-    --popover: 24 12% 12%;
-    --popover-foreground: 36 25% 93%;
+    --popover: 120.000 1.449% 13.529%;
+    --popover-foreground: 40.800 100.000% 95.098%;
 
-    --primary: 31 55% 58%;
-    --primary-foreground: 24 15% 9%;
+    --primary: 40.114 84.541% 59.412%;
+    --primary-foreground: 180.000 2.128% 9.216%;
 
-    --secondary: 24 10% 19%;
-    --secondary-foreground: 36 20% 88%;
+    --secondary: 39.429 35.354% 19.412%;
+    --secondary-foreground: 40.800 100.000% 95.098%;
 
-    --muted: 24 10% 17%;
-    --muted-foreground: 30 10% 65%;
+    --muted: 120.000 1.149% 17.059%;
+    --muted-foreground: 40.909 15.278% 71.765%;
 
-    --accent: 24 12% 20%;
-    --accent-foreground: 36 25% 93%;
+    --accent: 39.429 35.354% 19.412%;
+    --accent-foreground: 40.800 100.000% 95.098%;
 
     --destructive: 0 62% 45%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 24 10% 19%;
-    --input: 24 10% 19%;
-    --ring: 31 55% 58%;
+    --border: 60.000 3.390% 23.137%;
+    --input: 60.000 3.390% 23.137%;
+    --ring: 40.114 84.541% 59.412%;
+    --vuelo-gold: 40.114 84.541% 59.412%;
+    --vuelo-detail: 40.114 84.541% 59.412%;
+    --cloud-0: #DAB76F;
+    --cloud-1: #EFB540;
+    --cloud-2: #FFDA84;
+    --cloud-3: #FFF7E6;
   }
 
   * {
@@ -224,4 +236,14 @@ html {
 
 .ProseMirror p {
   @apply mb-2;
+}
+
+/* Vuelo · shared neutral surfaces and high-contrast controls. */
+@layer utilities {
+  .dark .bg-white { background-color: hsl(var(--card)); }
+  .dark .to-white { --tw-gradient-to: hsl(var(--card)); }
+  .dark :is(.bg-selapp-brown,.bg-selapp-brown-dark,.from-selapp-brown,.from-selapp-brown-dark):is(.text-white,.text-white\/90) {
+    color: #171818;
+  }
+  .dark .bg-selapp-brown:hover { background-color: #ffd675; }
 }

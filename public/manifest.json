@@ -1,31 +1,45 @@
 {
   "name": "Selapp — Sermones y Reflexiones",
   "short_name": "Selapp",
-  "description": "Organiza prédicas por series, guarda tus notas y lleva tus reflexiones a la práctica.",
+  "description": "Tu fe continúa después del amén. Organiza tus sermones y reflexiones con Selapp.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#FAF5EB",
-  "theme_color": "#6B4E3D",
+  "background_color": "#171818",
+  "theme_color": "#171818",
   "orientation": "portrait-primary",
   "icons": [
     {
-      "src": "/icon-192x192.png",
+      "src": "/vuelo/icono-192.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "maskable any"
+      "purpose": "any"
     },
     {
-      "src": "/icon-512x512.png",
+      "src": "/vuelo/play-store-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "maskable any"
+      "purpose": "any"
+    },
+    {
+      "src": "/vuelo/pwa-maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/vuelo/pwa-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ],
-  "categories": ["lifestyle", "productivity"],
+  "categories": [
+    "lifestyle",
+    "productivity"
+  ],
   "lang": "es",
   "dir": "ltr",
-  "permissions": [
-    "notifications"
-  ],
-  "gcm_sender_id": "103953800507"
+  "gcm_sender_id": "103953800507",
+  "id": "/",
+  "scope": "/"
 }

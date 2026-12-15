@@ -42,7 +42,7 @@ export async function sendPushNotification(userId: string, data: PushNotificatio
     const payload = JSON.stringify({
       title: data.title,
       message: data.message,
-      icon: data.icon || "/icon-192x192.png",
+      icon: data.icon || "/vuelo/icono-192.png",
       link: data.link || "/",
       tag: data.tag || "notification",
     });
@@ -109,7 +109,7 @@ export async function sendPushToAll(data: PushNotificationData) {
     const payload = JSON.stringify({
       title: data.title,
       message: data.message,
-      icon: data.icon || "/icon-192x192.png",
+      icon: data.icon || "/vuelo/icono-192.png",
       link: data.link || "/",
       tag: data.tag || "notification",
     });

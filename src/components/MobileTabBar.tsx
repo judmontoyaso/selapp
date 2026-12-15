@@ -114,7 +114,7 @@ export default function MobileTabBar() {
             title="Crear nuevo registro"
             aria-label="Crear nuevo registro"
           >
-            <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-primary to-accent text-primary-foreground shadow-md shadow-primary/25 flex items-center justify-center group-hover:scale-105 active:scale-95 transition-all">
+            <div className="w-10 h-10 rounded-full bg-selapp-gold text-[#171818] shadow-md shadow-primary/25 flex items-center justify-center group-hover:scale-105 active:scale-95 transition-all">
               <Plus className="w-5 h-5 stroke-[2.5]" />
             </div>
             <span className="text-[10px] font-medium text-muted-foreground mt-0.5 group-hover:text-foreground truncate">

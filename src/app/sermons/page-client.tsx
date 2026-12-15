@@ -185,7 +185,7 @@ export default function SermonsClient({
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-selapp-beige via-selapp-cream to-white pb-24">
+    <div className="min-h-screen bg-background pb-24">
       <div className="container mx-auto px-4 py-8 mt-4 sm:mt-0">
         <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-selapp-brown-dark mb-2 flex items-center gap-3">
           <FiBookOpen className="w-7 h-7 sm:w-8 sm:h-8 text-selapp-accent" />
@@ -198,7 +198,7 @@ export default function SermonsClient({
         <div className="mb-10 flex flex-wrap gap-4 items-center">
           <button
             onClick={() => setShowModal(true)}
-            className="group relative inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full text-white font-medium bg-gradient-to-r from-selapp-brown to-selapp-accent shadow-md hover:shadow-xl transition-all hover:-translate-y-0.5"
+            className="group relative inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full text-[#171818] font-medium bg-selapp-gold shadow-md hover:shadow-xl transition-all hover:-translate-y-0.5"
           >
             {/* Brillo sutil de fondo */}
             <div className="absolute inset-0 w-full h-full bg-white/20 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"></div>

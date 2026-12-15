@@ -9,6 +9,19 @@ module.exports=async function testWeb(base,token,id){
     for(const width of [390,1280]){
       const ctx=await browser.newContext({viewport:{width,height:844},locale:'es-CO',colorScheme:width===390?'dark':'light',acceptDownloads:true});
       await ctx.route('**/*',route=>new URL(route.request().url()).origin===base?route.continue():route.abort());
+      const landing=await ctx.newPage();
+      await landing.goto(base+'/');
+      await landing.getByRole('heading',{name:'Tu fe continúa después del amén.'}).first().waitFor();
+      await landing.waitForFunction(()=>Array.from(document.images).some(i=>i.src.endsWith('/vuelo/horizonte.svg')&&i.naturalWidth>0));
+      await landing.evaluate(()=>document.fonts.ready);
+      assert.ok(await landing.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+      await landing.screenshot({path:'build/vuelo-'+width+'.png'});
+      const manifest=await (await ctx.request.get(base+'/manifest.json')).json();
+      assert.equal(manifest.icons.length,4);
+      for(const icon of manifest.icons)assert.equal((await ctx.request.get(base+icon.src)).status(),200);
+      await landing.goto(base+'/auth/signin');
+      await landing.locator('img[src*="/vuelo/"]:visible').first().waitFor();
+      await landing.close();
       await ctx.addCookies([{name:'next-auth.session-token',value:token,url:base,httpOnly:true}]);
       const page=await ctx.newPage();
       page.setDefaultTimeout(12000);

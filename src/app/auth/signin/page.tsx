@@ -4,7 +4,7 @@ import { useState } from "react";
 import { signIn, getSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import Image from "next/image";
+import Logo from "@/components/Logo";
 
 export default function SignInPage() {
   const [email, setEmail] = useState("");
@@ -43,27 +43,21 @@ export default function SignInPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-selapp-beige via-selapp-cream to-white flex items-center justify-center p-4">
+    <div className="min-h-screen bg-background flex items-center justify-center p-4">
       <div className="max-w-md w-full">
         <div className="text-center mb-8">
           <Link href="/" className="inline-block mb-6">
-            <Image
-              src="/selapp.png"
-              alt="Selapp"
-              width={120}
-              height={48}
-              className="object-contain mx-auto"
-            />
+            <Logo size={48} href={null}/>
           </Link>
           <h1 className="text-3xl font-bold text-selapp-brown mb-2">
             Iniciar Sesión
           </h1>
           <p className="text-selapp-brown-light">
-            Accede a tu cuenta de Selapp
+            Tu fe continúa después del amén.
           </p>
         </div>
 
-        <div className="bg-white rounded-3xl shadow-2xl p-8">
+        <div className="bg-card rounded-3xl shadow-2xl p-8">
           <form onSubmit={handleSubmit} className="space-y-6">
             {error && (
               <div className="bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-lg text-sm">

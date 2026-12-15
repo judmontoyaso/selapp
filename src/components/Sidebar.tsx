@@ -194,7 +194,7 @@ export default function Sidebar() {
         {/* Footer del Sidebar */}
         <div className="p-4 border-t border-border/80 flex flex-col items-center gap-1">
           <Logo size={22} href={null} />
-          <p className="text-[11px] text-muted-foreground">Tu compañero espiritual</p>
+          <p className="text-[11px] text-muted-foreground">Tu fe continúa después del amén.</p>
         </div>
       </aside>
     </>

@@ -10,7 +10,7 @@ self.addEventListener('push', function (event) {
         title: json.title || 'Selapp',
         body: json.message || json.body || 'Nueva notificación',
         url: json.link || json.url || '/',
-        icon: json.icon || '/icon-192x192.png',
+        icon: json.icon || '/vuelo/icono-192.png',
         tag: json.tag
       };
     } catch (e) {
@@ -20,8 +20,8 @@ self.addEventListener('push', function (event) {
 
   const options = {
     body: data.body,
-    icon: data.icon || '/icon-192x192.png',
-    badge: '/icon-192x192.png',
+    icon: data.icon || '/vuelo/icono-192.png',
+    badge: '/vuelo/badge.png',
     vibrate: [200, 100, 200],
     data: {
       url: data.url,
