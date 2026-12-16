@@ -25,7 +25,7 @@ async function run() {
   const pw = join(dir, 'initial.txt');
   const pgPort = await port();
   const dbPassword = randomBytes(24).toString('hex');
-  const env = {...process.env, NEXT_TELEMETRY_DISABLED:'1',
+  const env = {...process.env, NEXT_TELEMETRY_DISABLED:'1', SELAPP_BIBLE_PROVIDER:'external', N8N_WEBHOOK_SECRET:'',
     NEXTAUTH_SECRET: randomBytes(32).toString('hex'),
     DATABASE_URL:'postgresql://selapp_test:'+dbPassword+'@127.0.0.1:'+pgPort+'/postgres',
   };
@@ -91,6 +91,18 @@ async function run() {
     const login=await api('POST','/auth/mobile-login',{email,password});
     assert.equal(login.user.id,registered.user.id);
     cookie='__Secure-next-auth.session-token='+login.token+'; next-auth.session-token='+login.token;
+    const daily=await api('GET','/verse-of-day');
+    assert.equal(daily.provider,'external');
+    assert.ok(daily.reference && daily.reading_url);
+    await api('POST','/webhooks/n8n/verse-of-day',{},503);
+    await api('POST','/devotionals-ai',{},503);
+    const fav={referencia:'Juan 3:16',usfm:'JHN.3.16',bible_id:128,texto:'texto ficticio de cliente anterior'};
+    const saved=await api('POST','/versiculos/favoritos',fav,201);
+    assert.equal(saved.favorito.texto,'https://www.bible.com/es/bible/128/JHN.3.16.NVI');
+    assert.equal((await api('POST','/versiculos/favoritos',fav)).duplicate,true);
+    assert.equal((await api('GET','/versiculos/favoritos')).favoritos.length,1);
+    await api('POST','/versiculos/favoritos',{...fav,usfm:'ROM.1.1'},400);
+    console.log('OK · Versículo diario, compatibilidad con Beta 11 y favoritos');
     const disabled=await api('POST','/upload',{},403);
     assert.equal(disabled.code,'PHOTOS_PAUSED');
     console.log('OK · Fotos en pausa y NTV externa');
@@ -128,7 +140,7 @@ async function run() {
     applyRelease();
     assert.equal((await api('GET','/reflections'))[0].reflection.step,'Llamar');
     if(process.argv.includes('--ui')){
-      await api('POST','/sermons/'+privateId+'/messages',{id:randomUUID(),content:'<p>Esperanza y fe</p>'});
+      await api('POST','/sermons/'+privateId+'/messages',{id:randomUUID(),content:'<p>Esperanza y fe. Juan 3:16</p>'});
       await require('./web-flows.cjs')(base,login.token,privateId);
     }
     const {apiKey:assistant}=await api('POST','/mcp/keys',{name:'Ayudante',permissions:['read']},201);
@@ -152,6 +164,19 @@ async function run() {
     assert.equal((await api('GET','/mcp/history?before='+first.next)).events.length,2);
     const fixture=new (require('@prisma/client').PrismaClient)({datasources:{db:{url:env.DATABASE_URL}}});
     try{
+      const privateNote=await fixture.messages.create({data:{sermonId:privateId,content:'Nota de prueba privada',order:7,
+        images:{create:{url:'https://example.invalid/sermon-images/privada.jpg',fileName:'privada.jpg',fileSize:123}}}});
+      const mine=await api('GET','/sermons/'+privateId);
+      assert.equal(mine.messages.find(m=>m.id===privateNote.id).images.length,1);
+      const share=await api('POST','/sermons/'+privateId+'/share',{});
+      assert.equal(new URL(share.url).origin,base);
+      const html=await (await fetch(share.url)).text();
+      assert.match(html,/Nota de prueba privada/);
+      assert.doesNotMatch(html,/privada\.jpg|Prueba Android|Mi reflexión|Llamar/);
+      const assistantRead=await rpc(msg('tools/call',{name:'get_sermon',arguments:{sermonId:privateId}}));
+      assert.match(JSON.stringify(assistantRead),/Nota de prueba privada/);
+      assert.doesNotMatch(JSON.stringify(assistantRead),/privada\.jpg|Mi reflexión|Llamar/);
+      console.log('OK · Adjuntos visibles para su dueño y excluidos de enlaces y MCP');
       await fixture.mcpActivity.createMany({data:Array.from({length:500},()=>({userId:registered.user.id,keyId:assistant.id,action:'initialize',category:'connection',outcome:'ok'}))});
       await rpc(msg('resources/read',{uri:'sermons://recent'}));
       assert.equal(await fixture.mcpActivity.count({where:{userId:registered.user.id}}),500);
@@ -174,6 +199,8 @@ async function run() {
     assert.deepEqual((await api('GET','/mcp/history')).events,[]);
     assert.deepEqual(await api('GET','/reflections'),[]);
     assert.deepEqual(await api('GET','/series'),[]);
+    assert.equal((await api('GET','/versiculos/favoritos')).favoritos.length,0);
+    await api('DELETE','/versiculos/favoritos?id='+saved.favorito.id,undefined,404);
     await api('PUT','/reflections',reflection,404);
     await api('DELETE','/account',{confirm:true,password});
     cookie=original;
@@ -216,7 +243,7 @@ async function run() {
     const { PrismaClient }=require('@prisma/client');
     const prisma=new PrismaClient({datasources:{db:{url:env.DATABASE_URL}}});
     try{
-      for(const table of ['user','mcpActivity','sermonReflection','church','sermons','messages','dailyReading','diaryEntry'])assert.equal(await prisma[table].count(),0,table);
+      for(const table of ['user','mcpActivity','sermonReflection','church','sermons','messages','dailyReading','diaryEntry','images','versiculos_favoritos','apiKey','session','devotionalAnswer','pushSubscription'])assert.equal(await prisma[table].count(),0,table);
     }finally{await prisma.$disconnect();}
     console.log('OK · Eliminación y comprobación de registros en PostgreSQL');
   } finally {

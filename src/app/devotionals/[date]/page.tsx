@@ -1,5 +1,6 @@
 "use client";
 
+import { Citation } from "@/components/Passage";
 import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -212,10 +213,7 @@ export default function DevotionalDetailPage() {
             <p className="text-selapp-brown dark:text-selapp-beige font-bold text-lg mb-3">
               {devotional.verseReference}
             </p>
-            <div 
-              className="text-gray-800 dark:text-gray-200 text-xl font-serif leading-relaxed italic mb-4 max-w-3xl"
-              dangerouslySetInnerHTML={{ __html: `"${devotional.verseText}"` }}
-            />
+            <Citation reference={devotional.verseReference} version="nvi" compact />
           </div>
 
           {/* Reflexión */}

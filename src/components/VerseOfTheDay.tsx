@@ -2,12 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
+import { PassageBody } from "./Passage";
 import { FiHeart } from "react-icons/fi";
 
 interface VerseOfDay {
   copyright?: string;
   reference: string;
-  text: string;
+  text?: string;
   book: string;
   chapter: number;
   verse: string;
@@ -72,7 +73,7 @@ export default function VerseOfTheDay() {
           referencia: verse.reference,
           usfm: verse.usfm,
           bible_id: verse.bible_id,
-          texto: verse.text,
+          texto: verse.reference,
           tema: verse.tema,
         }),
       });
@@ -139,17 +140,12 @@ export default function VerseOfTheDay() {
         )}
       </div>
 
-      {/* Texto del versículo */}
-      <div className="text-gray-800 text-xl md:text-2xl mb-6 leading-relaxed text-center font-serif px-4">
-        {verse.text}
-      </div>
-
-      {verse.copyright && <p className="mb-3 text-xs">{verse.copyright} · YouVersion</p>}
+      <div className="mb-4 text-center"><PassageBody value={verse} /></div>
       {/* Footer minimalista */}
       <div className="flex items-center justify-between pt-4 border-t border-selapp-brown/10">
         <div className="flex items-center gap-2">
           <p className="text-selapp-brown font-semibold text-base">{verse.reference}</p>
-          <span className="text-xs text-gray-400 bg-gray-50 px-2 py-0.5 rounded-full border border-gray-200">NVI</span>
+          <span className="text-xs text-gray-400 bg-gray-50 px-2 py-0.5 rounded-full border border-gray-200">{verse.version.toUpperCase()}</span>
         </div>
         {session && verse.usfm && (
           <button

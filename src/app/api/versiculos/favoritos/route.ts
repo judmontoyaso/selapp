@@ -1,8 +1,12 @@
-import { BIBLE_VERSIONS, readingUrl } from "@/lib/youversion";
+import { BIBLE_VERSIONS, favoriteLink, parseReferenceToUSFM, validCode } from "@/lib/youversion";
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth-options";
 import { prisma } from "@/lib/prisma";
+
+function present<T extends {id:bigint; usfm:string; bible_id:number; texto:string}>(f: T) {
+  return {...f, id: f.id.toString(), texto: favoriteLink(f.usfm, f.bible_id)};
+}
 
 async function getAuthenticatedUserId(): Promise<string | null> {
   const session = await getServerSession(authOptions);
@@ -26,7 +30,7 @@ export async function GET() {
     orderBy: { creado_en: "desc" },
   });
 
-  return NextResponse.json({ favoritos: favoritos.map((f) => ({ ...f, id: f.id.toString() })) });
+  return NextResponse.json({ favoritos: favoritos.map(present) }, { headers: { "Cache-Control":"private, no-store" } });
 }
 
 // POST /api/versiculos/favoritos — agregar favorito
@@ -43,16 +47,18 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Body JSON inválido" }, { status: 400 });
   }
 
-  const { referencia, usfm, bible_id, texto, tema } = body;
-  if (!referencia || !usfm || !bible_id || !texto) {
+  const { referencia, usfm, bible_id, tema } = body;
+  if (!referencia || !usfm || !bible_id) {
     return NextResponse.json(
-      { error: "Campos requeridos: referencia, usfm, bible_id, texto" },
+      { error: "Campos requeridos: referencia, usfm, bible_id" },
       { status: 400 }
     );
   }
 
   const version = Object.values(BIBLE_VERSIONS).find(v => v.id === bible_id);
-  if (!version || typeof usfm !== "string" || !/^[A-Z0-9]{3}\.\d+(?:\.\d+(?:-\d+)?)?$/.test(usfm)) {
+  const parsed = typeof referencia === "string" ? parseReferenceToUSFM(referencia) : null;
+  if (!version || typeof usfm !== "string" || !validCode(usfm) || typeof referencia !== "string" ||
+      referencia.length > 90 || (parsed && parsed !== usfm) || (tema != null && typeof tema !== "string")) {
     return NextResponse.json({ error: "Referencia o versión desconocida" }, { status: 400 });
   }
 
@@ -61,7 +67,7 @@ export async function POST(request: Request) {
     where: { user_id_usfm: { user_id: userId, usfm } },
   });
   if (existing) {
-    return NextResponse.json({ favorito: { ...existing, id: existing.id.toString() }, duplicate: true });
+    return NextResponse.json({ favorito: present(existing), duplicate: true });
   }
 
   const favorito = await prisma.versiculos_favoritos.create({
@@ -70,12 +76,12 @@ export async function POST(request: Request) {
       referencia,
       usfm,
       bible_id,
-      texto: readingUrl(usfm, version),
+      texto: referencia,
       tema: tema ?? null,
     },
   });
 
-  return NextResponse.json({ favorito: { ...favorito, id: favorito.id.toString() } }, { status: 201 });
+  return NextResponse.json({ favorito: present(favorito) }, { status: 201 });
 }
 
 // DELETE /api/versiculos/favoritos?id=123 — eliminar favorito
@@ -87,7 +93,7 @@ export async function DELETE(request: Request) {
 
   const { searchParams } = new URL(request.url);
   const id = searchParams.get("id");
-  if (!id) {
+  if (!id || !/^\d{1,19}$/.test(id) || BigInt(id) > BigInt("9223372036854775807")) {
     return NextResponse.json({ error: "Parámetro id requerido" }, { status: 400 });
   }
 

@@ -1,5 +1,7 @@
 "use client";
 
+import { NoteCitations } from "@/components/Passage";
+import { safeNote } from "@/lib/safe-note";
 import {SeriesField,ExportMessages} from "@/components/SermonExtras";
 import { SermonDirectoryFields } from "@/components/ChurchDirectory";
 import { useEffect, useState, useRef, useCallback } from "react";
@@ -544,9 +546,10 @@ export default function SermonChatPage() {
                       <div
                         className="prose-selapp text-selapp-brown leading-relaxed"
                         dangerouslySetInnerHTML={{
-                          __html: message.content,
+                          __html: safeNote(message.content),
                         }}
                       />
+                      <NoteCitations html={message.content} />
                     </div>
 
                     {/* Separador entre notas */}
@@ -637,9 +640,10 @@ export default function SermonChatPage() {
                         <div
                           className="prose-selapp-white text-sm"
                           dangerouslySetInnerHTML={{
-                            __html: message.content,
+                            __html: safeNote(message.content),
                           }}
                         />
+                        <NoteCitations html={message.content} />
 
                         {/* Hora */}
                         <div className="text-[10px] text-gray-500 mt-1 text-right">

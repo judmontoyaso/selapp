@@ -4,14 +4,15 @@ import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { FiSearch, FiShuffle, FiHeart, FiTrash2, FiBookOpen } from "react-icons/fi";
-import { BIBLE_VERSIONS, DEFAULT_VERSION } from "@/lib/youversion";
+import { Citation, PassageBody, type PassageData } from "@/components/Passage";
+import { BIBLE_VERSIONS, DEFAULT_VERSION, versionById } from "@/lib/youversion";
 
-interface VerseResult {
+interface VerseResult extends PassageData {
   external_url?: string;
   copyright?: string;
   source?: string;
   reference: string;
-  text: string;
+  text?: string;
   usfm: string;
   bible_id: number;
   tema?: string;
@@ -122,20 +123,21 @@ export default function VersiculosPage() {
     if (!session) return;
     setSavingId(verse.usfm);
     try {
-      await fetch("/api/versiculos/favoritos", {
+      const res = await fetch("/api/versiculos/favoritos", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           referencia: verse.reference,
           usfm: verse.usfm,
           bible_id: verse.bible_id,
-          texto: verse.text,
+          texto: verse.reference,
           tema: verse.tema,
         }),
       });
+      if (!res.ok) throw Error();
       await fetchFavoritos();
     } catch {
-      // silent
+      setSearchError("No se pudo guardar la cita. Intenta de nuevo.");
     } finally {
       setSavingId(null);
     }
@@ -144,10 +146,11 @@ export default function VersiculosPage() {
   const deleteFavorito = async (id: string) => {
     setDeletingId(id);
     try {
-      await fetch(`/api/versiculos/favoritos?id=${id}`, { method: "DELETE" });
+      const res = await fetch(`/api/versiculos/favoritos?id=${id}`, { method: "DELETE" });
+      if (!res.ok) throw Error();
       setFavoritos((prev) => prev.filter((f) => f.id !== id));
     } catch {
-      // silent
+      setSearchError("No se pudo quitar el favorito.");
     } finally {
       setDeletingId(null);
     }
@@ -323,10 +326,7 @@ export default function VersiculosPage() {
                         {f.tema}
                       </span>
                     )}
-                    <p className="text-gray-800 leading-relaxed font-serif italic mb-3 text-base">
-                      {f.texto.startsWith("https://www.bible.com/es/bible/") ?
-                        <a href={f.texto} target="_blank" rel="noopener noreferrer" className="underline">Leer en Bible.com ↗</a> : f.texto}
-                    </p>
+                    <Citation reference={f.referencia} version={versionById(f.bible_id)?.key || ""} compact />
                     <div className="flex items-center justify-between border-t border-selapp-brown/10 pt-2">
                       <p className="font-semibold text-selapp-brown text-sm">{f.referencia}</p>
                       <div className="flex items-center gap-2">
@@ -379,11 +379,6 @@ function VerseCard({
   saving: boolean;
   onSave?: () => void;
 }) {
-  if (verse.external_url) return (
-    <a className="mt-4 block rounded-xl bg-selapp-beige p-4 font-semibold underline" href={verse.external_url} target="_blank" rel="noopener noreferrer">
-      Leer {verse.reference} en NTV · Bible.com ↗
-    </a>
-  );
   return (
     <div className="mt-4 bg-selapp-beige/60 rounded-xl border-l-4 border-selapp-brown p-4 sm:p-5">
       {verse.tema && (
@@ -391,10 +386,7 @@ function VerseCard({
           {verse.tema}
         </span>
       )}
-      <p className="text-gray-800 text-base sm:text-lg leading-relaxed font-serif italic mb-4">
-        {verse.text}
-      </p>
-      <p className="mb-3 text-xs">{verse.copyright} <a className="underline" href={verse.source} target="_blank" rel="noopener noreferrer">YouVersion</a></p>
+      <div className="mb-4"><PassageBody value={verse} /></div>
       <div className="flex items-center justify-between border-t border-selapp-brown/10 pt-3">
         <p className="font-semibold text-selapp-brown text-sm">{verse.reference}</p>
         <div className="flex items-center gap-2">

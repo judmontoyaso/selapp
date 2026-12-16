@@ -1,3 +1,4 @@
+import { authOptions } from "@/lib/auth-options";
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { prisma } from "@/lib/prisma";
@@ -6,7 +7,7 @@ import { createNotification } from "@/lib/notifications";
 // Endpoint para crear notificaciones de prueba
 export async function POST(request: Request) {
   try {
-    const session = await getServerSession();
+    const session = await getServerSession(authOptions);
     if (!session?.user?.email) {
       return NextResponse.json({ error: "No autenticado" }, { status: 401 });
     }

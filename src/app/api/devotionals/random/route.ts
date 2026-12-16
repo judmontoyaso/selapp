@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { getPassage, NVI_NAME } from '@/lib/youversion';
+import { verseResponse } from '@/lib/verse-response';
+import { BIBLE_VERSIONS } from '@/lib/youversion';
 
 export async function GET(request: Request) {
   try {
@@ -48,42 +49,8 @@ export async function GET(request: Request) {
     const bookCode = randomVerse.codigo_libro || 'GEN';
     const passageId = `${bookCode}.${randomVerse.capitulo}.${randomVerse.versiculo}`;
 
-    try {
-      const passage = await getPassage(passageId);
-      return NextResponse.json({
-        reference: passage.reference || reference,
-        text: passage.content,
-        chapter: Number(randomVerse.capitulo),
-        verses: randomVerse.versiculo || '1',
-        book: randomVerse.libro || 'Desconocido',
-        tema: randomVerse.tema,
-        translation: NVI_NAME,
-        version: 'nvi',
-        source: 'api'
-      });
-    } catch (fetchError) {
-      console.error('YouVersion API error (random):', fetchError);
-    }
-
-    // Fallback si la API falla
-    return NextResponse.json({
-      reference,
-      text: reference,
-      chapter: Number(randomVerse.capitulo),
-      verses: randomVerse.versiculo || '1',
-      book: randomVerse.libro || 'Desconocido',
-      tema: randomVerse.tema,
-      translation: NVI_NAME,
-      version: 'nvi',
-      source: 'database'
-    });
-
-  } catch (error) {
-    console.error('Error obteniendo versículo aleatorio:', error);
-    return NextResponse.json(
-      { error: 'Error al obtener el versículo' },
-      { status: 500 }
-    );
+    return await verseResponse(BIBLE_VERSIONS.nvi, passageId, reference, randomVerse.tema);
+  } catch {
+    return NextResponse.json({error:"No se pudo consultar la cita"}, {status: 503});
   }
 }
-

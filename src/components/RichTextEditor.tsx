@@ -4,7 +4,9 @@ import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Underline from '@tiptap/extension-underline';
 import Placeholder from '@tiptap/extension-placeholder';
-import { useEffect } from 'react';
+import { Bookmark } from "lucide-react";
+import { versionById } from "@/lib/youversion";
+import { useEffect, useState } from 'react';
 
 interface RichTextEditorProps {
   content: string;
@@ -22,6 +24,21 @@ export default function RichTextEditor({
   onAttachClick
 }: RichTextEditorProps) {
 
+  const [picker, setPicker] = useState(false);
+  const [choices, setChoices] = useState<{id:string; referencia:string; bible_id:number}[]>([]);
+  const [status,setStatus] = useState("");
+  async function showCitations() {
+    if (picker) { setPicker(false); return; }
+    setPicker(true);
+    setStatus("Consultando favoritos…");
+    try {
+      const res = await fetch("/api/versiculos/favoritos", {cache:"no-store"});
+      if (!res.ok) throw Error();
+      const { favoritos } = await res.json();
+      setChoices(favoritos);
+      setStatus(favoritos.length ? "" : "Guarda una cita en Versículos para insertarla aquí.");
+    } catch { setStatus("No se pudieron consultar tus favoritos."); }
+  }
   const editor = useEditor({
     extensions: [
       StarterKit.configure({
@@ -68,7 +85,7 @@ export default function RichTextEditor({
   return (
     <div className="border border-selapp-brown/20 rounded-xl bg-white focus-within:ring-2 focus-within:ring-selapp-brown/30 overflow-hidden">
       {/* Toolbar */}
-      <div className="flex gap-1 p-2 border-b border-selapp-brown/10 bg-selapp-beige/20">
+      <div className="flex flex-wrap gap-1 p-2 border-b border-selapp-brown/10 bg-selapp-beige/20">
         <button
           type="button"
           onClick={() => editor.chain().focus().toggleBold().run()}
@@ -141,6 +158,9 @@ export default function RichTextEditor({
         >
           •
         </button>
+        <button type="button" title="Insertar favorito" aria-label="Insertar favorito" aria-expanded={picker}
+          className="ml-auto rounded-lg px-2 text-selapp-brown hover:bg-selapp-beige"
+          disabled={disabled} onClick={showCitations}><Bookmark size={18}/></button>
         {onAttachClick && (
           <>
             <div className="flex-1"></div>
@@ -157,6 +177,17 @@ export default function RichTextEditor({
         )}
       </div>
 
+      {picker && <div className="max-h-44 overflow-y-auto border-b p-2 text-sm" aria-label="Citas favoritas">
+        {status || choices.map(f=>{
+          const label = versionById(f.bible_id)?.abbreviation;
+          const citation = f.referencia + (label ? " (" + label + ")" : "");
+          return <button type="button" key={f.id} disabled={disabled} className="block w-full rounded-lg px-3 py-2 text-left hover:bg-selapp-accent/10"
+            onClick={() => {
+              editor.chain().focus().insertContent({type:"text",text:" " + citation + " "}).run();
+              setPicker(false);
+            }}>{citation}</button>;
+        })}
+      </div>}
       {/* Editor */}
       <EditorContent editor={editor} />
     </div>

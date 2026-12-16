@@ -1,5 +1,6 @@
 "use client";
 
+import { safeNote } from "@/lib/safe-note";
 import { useState, useEffect } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
@@ -234,7 +235,7 @@ export default function DiaryPage() {
                     </p>
                     <div 
                       className="text-selapp-brown dark:text-foreground prose prose-sm max-w-none dark:prose-invert"
-                      dangerouslySetInnerHTML={{ __html: todayEntry.thoughts }}
+                      dangerouslySetInnerHTML={{ __html: safeNote(todayEntry.thoughts) }}
                     />
                   </div>
                 )}
@@ -255,7 +256,7 @@ export default function DiaryPage() {
                     </p>
                     <div 
                       className="text-selapp-brown dark:text-foreground prose prose-sm max-w-none dark:prose-invert"
-                      dangerouslySetInnerHTML={{ __html: todayEntry.freeNote }}
+                      dangerouslySetInnerHTML={{ __html: safeNote(todayEntry.freeNote) }}
                     />
                   </div>
                 )}

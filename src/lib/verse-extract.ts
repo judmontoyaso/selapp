@@ -1,7 +1,7 @@
 // Extracción de referencias bíblicas desde texto libre (notas de sermones).
 // Reutiliza el BOOK_MAP de youversion.ts para reconocer nombres y abreviaturas en español.
 
-import { BOOK_MAP } from "./youversion";
+import { BOOK_MAP, validCode } from "./youversion";
 
 // Nombre canónico en español por código USFM (para mostrar resultados agregados)
 export const USFM_TO_SPANISH: Record<string, string> = {
@@ -117,8 +117,37 @@ export function extractReferences(text: string): ExtractedReference[] {
       }
     }
 
+    if (!validCode(usfm) || verseStr === "0" || (verseEndStr && Number(verseEndStr) < Number(verseStr))) continue;
     results.push({ usfm, book: code, bookName, chapter, verseStart, verseEnd, reference });
   }
 
   return results;
+}
+
+// Las citas se presentan junto a la nota. Nunca se concatenan al HTML guardado.
+export function noteCitations(html: string) {
+  const embedded = new Set<string>();
+  const text = stripHtml(html.replace(/<blockquote\b[^>]*>[\s\S]*?<\/blockquote>/gi, block => {
+    const label = block.match(/<strong>([^<]+)\s+\(([A-Z]{2,6})\):?<\/strong>/i);
+    if (!label) return block;
+    for (const ref of extractReferences(label[1])) embedded.add(ref.usfm + label[2].toLowerCase());
+    return " ";
+  }));
+  const found = new Map<string, { reference: string; version: string }>();
+  for (const match of text.matchAll(REF_REGEX)) {
+    if (!match[3]) continue;
+    const ref = extractReferences(match[0])[0];
+    if (!ref) continue;
+    const suffix = text.slice((match.index ?? 0) + match[0].length).match(/^\s*\((NVI|NBLA|LBLA|RVA|NTV)\)/i);
+    const version = suffix?.[1].toLowerCase() ?? "nvi";
+    if (embedded.has(ref.usfm + version)) continue;
+    found.set(ref.usfm + version, { reference: ref.reference, version });
+  }
+  return Array.from(found.values());
+}
+
+// Solo el bloque con la firma exacta que añadía el servidor anterior.
+export function personalNote(html: string) {
+  return html.replace(/<blockquote class="border-l-4 border-selapp-accent pl-4 italic my-3 text-selapp-brown-light bg-selapp-beige\/30 py-2 rounded-r"><strong>([^<]+) \(NVI\):<\/strong>[^<]*<\/blockquote>/gi,
+    (_block, reference: string) => "<p>" + reference + " (NVI)</p>");
 }

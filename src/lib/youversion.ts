@@ -1,4 +1,4 @@
-// YouVersion Bible API helper
+// Catálogo y referencias compartidos por los clientes. Sin claves de API.
 // Docs: https://developers.youversion.com/api/bibles
 // Versiones en español disponibles para esta API key (GET /v1/bibles?language_ranges[]=es*)
 
@@ -23,7 +23,7 @@ export const DEFAULT_VERSION = "nvi";
 
 /** Resuelve una clave de versión (?version=) a una versión disponible; NVI por defecto. */
 export function resolveVersion(key?: string | null): BibleVersion {
-  const v = key ? BIBLE_VERSIONS[key.toLowerCase()] : undefined;
+  const v = key && Object.prototype.hasOwnProperty.call(BIBLE_VERSIONS, key.toLowerCase()) ? BIBLE_VERSIONS[key.toLowerCase()] : undefined;
   return v && v.available ? v : BIBLE_VERSIONS[DEFAULT_VERSION];
 }
 
@@ -31,46 +31,10 @@ export function resolveVersion(key?: string | null): BibleVersion {
 export const NVI_BIBLE_ID = BIBLE_VERSIONS.nvi.id;
 export const NVI_NAME = "Nueva Versión Internacional (NVI)";
 
-const YVP_BASE_URL = "https://api.youversion.com/v1";
-
-function getApiKey(): string {
-  const key = process.env.YOUVERSION_API_KEY;
-  if (!key) throw new Error("YOUVERSION_API_KEY not set");
-  return key;
-}
-
-export interface YouVersionPassage {
-  id: string;       // USFM id e.g. "JHN.3.16"
-  content: string;  // Verse text (plain text when format=text)
-  reference: string; // Human-readable e.g. "Juan 3:16"
-}
-
 export const NVI_CREDIT = "Santa Biblia, Nueva Versión Internacional® NVI® | © 1999, 2015, 2022 por Biblica, Inc. | Usado con permiso. Reservados todos los derechos en todo el mundo.";
 
 export function readingUrl(usfm: string, bible: BibleVersion) {
   return "https://www.bible.com/es/bible/" + bible.id + "/" + encodeURIComponent(usfm) + "." + (bible.key === "rva" ? "RVES" : bible.abbreviation);
-}
-
-export async function getPassage(
-  passageId: string,
-  format: "text" | "html" = "text",
-  version: string = DEFAULT_VERSION
-): Promise<YouVersionPassage> {
-  const bible = resolveVersion(version);
-
-  if (bible.key === "ntv" || bible.key !== version.toLowerCase()) throw new Error("Versión no disponible en Selapp");
-
-  const url = `${YVP_BASE_URL}/bibles/${bible.id}/passages/${encodeURIComponent(passageId)}?format=${format}`;
-  const res = await fetch(url, {
-    headers: { "X-YVP-App-Key": getApiKey() },
-    cache: "no-store",
-  });
-
-  if (!res.ok) {
-    throw new Error(`YouVersion API error ${res.status}`);
-  }
-
-  return res.json() as Promise<YouVersionPassage>;
 }
 
 // ---------------------------------------------------------------------------
@@ -166,7 +130,9 @@ export const BOOK_MAP: Record<string, string> = {
  */
 export function parseReferenceToUSFM(reference: string): string | null {
   // Normalize: remove extra spaces, lowercase
-  const normalized = reference.trim().toLowerCase().replace(/\s+/g, " ");
+  if (typeof reference !== "string" || reference.length > 90) return null;
+  const normalized = reference.trim().toLowerCase().replace(/\s+/g, " ")
+    .replace(/\s*:\s*/g, ":").replace(/\s*[-–]\s*/g, "-");
 
   // Match pattern: (optional number prefix) book_name chapter(:verse(-endverse)?)?
   // e.g. "1 juan 3:16", "salmos 23:1-3", "génesis 1"
@@ -184,7 +150,9 @@ export function parseReferenceToUSFM(reference: string): string | null {
     : bookName;
 
   const usfmCode = Object.prototype.hasOwnProperty.call(BOOK_MAP, bookKey) ? BOOK_MAP[bookKey] : undefined;
-  if (!usfmCode) return null;
+  if (!usfmCode || !Number(chapter) || Number(chapter) > 150 || chapter.startsWith("0")) return null;
+  if (startVerse && (startVerse.startsWith("0") || Number(startVerse) > 176)) return null;
+  if (endVerse && (endVerse.startsWith("0") || Number(endVerse) < Number(startVerse) || Number(endVerse) > 176)) return null;
 
   if (startVerse) {
     if (endVerse) {
@@ -199,4 +167,19 @@ export function parseReferenceToUSFM(reference: string): string | null {
 // Las notas se conservan tal como se escribieron, sin añadir copias del proveedor.
 export async function autoLinkBibleVerses(content: string): Promise<string> {
   return content;
+}
+
+export function versionById(id: number) {
+  return Object.values(BIBLE_VERSIONS).find(v => v.id === id);
+}
+
+export function validCode(code: string) {
+  const parts = /^([A-Z1-3]{3})\.([1-9]\d{0,2})(?:\.([1-9]\d{0,2})(?:-([1-9]\d{0,2}))?)?$/.exec(code);
+  return !!parts && Object.values(BOOK_MAP).includes(parts[1]) && +parts[2] <= 150 &&
+    (!parts[3] || +parts[3] <= 176) && (!parts[4] || (+parts[4] >= +parts[3] && +parts[4] <= 176));
+}
+
+export function favoriteLink(usfm: string, id: number) {
+  const version = versionById(id);
+  return version && validCode(usfm) ? readingUrl(usfm, version) : "";
 }

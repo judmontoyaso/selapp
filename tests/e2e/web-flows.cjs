@@ -35,6 +35,12 @@ module.exports=async function testWeb(base,token,id){
       assert.equal(await page.getByPlaceholder('¿Qué acción concreta quieres realizar?').filter({visible:true}).first().inputValue(),'Llamar');
       await button('Cancelar').click();
       await page.goto(base+'/sermons/'+id);
+      await page.getByText('Juan 3:16 · NVI',{exact:true}).first().waitFor();
+      await page.locator('a[href="https://www.bible.com/es/bible/128/JHN.3.16.NVI"]').first().waitFor();
+      await button('Notas').click();
+      await button('Insertar favorito').click();
+      await button('Juan 3:16 (NVI)').click();
+      assert.match(await page.locator('.tiptap').first().textContent(),/Juan 3:16/);
       await button('Exportar mensajes').click();
       for(const ext of ['md','pdf']){
         if(ext==='pdf')await button('Exportar mensajes').click();

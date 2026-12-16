@@ -1,3 +1,4 @@
+import { personalNote } from "@/lib/verse-extract";
 import { prisma } from "@/lib/prisma";
 import { Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
@@ -6,7 +7,7 @@ import { wordFrequencies } from "@/lib/word-stats";
 import {
   autoLinkBibleVerses,
   BIBLE_VERSIONS,
-  readingUrl,
+  favoriteLink, readingUrl,
   parseReferenceToUSFM,
   resolveVersion,
 } from "@/lib/youversion";
@@ -195,13 +196,13 @@ const MCP_TOOLS = [
   },
   {
     name: "list_favorite_verses",
-    description: "Lista los versículos bíblicos favoritos guardados por el usuario, con opción de búsqueda por referencia, texto o tema.",
+    description: "Lista los versículos bíblicos favoritos guardados por el usuario, con opción de búsqueda por referencia o tema.",
     inputSchema: {
       type: "object",
       properties: {
         search: {
           type: "string",
-          description: "Filtro opcional para buscar en la referencia (ej. Juan 3:16), texto o tema del versículo.",
+          description: "Filtro opcional para buscar en la referencia (ej. Juan 3:16), código o tema de la cita.",
         },
         tema: {
           type: "string",
@@ -248,11 +249,7 @@ const MCP_TOOLS = [
         },
         version: {
           type: "string",
-          description: "Versión bíblica para consultar el texto si no se provee ('nvi' por defecto, 'ntv', 'rva', 'nbla', 'lbla').",
-        },
-        texto: {
-          type: "string",
-          description: "Texto del versículo. Si se omite, se obtiene automáticamente desde la Biblia según la cita.",
+          description: "Versión bíblica para el enlace de lectura ('nvi' por defecto, 'ntv', 'rva', 'nbla', 'lbla').",
         },
         usfm: {
           type: "string",
@@ -505,7 +502,7 @@ async function executeTool(name: string, args: Record<string, any>, userId: stri
         include: {
           messages: {
             orderBy: { order: "asc" },
-            include: { images: true },
+            select: { id:true, order:true, content:true, createdAt:true },
           },
         },
       });
@@ -524,10 +521,10 @@ async function executeTool(name: string, args: Record<string, any>, userId: stri
         notes: sermon.messages.map((m) => ({
           id: m.id,
           order: m.order,
-          content: m.content,
-          plainText: stripHtml(m.content),
+          content: personalNote(m.content),
+          plainText: stripHtml(personalNote(m.content)),
           createdAt: m.createdAt,
-          images: m.images.map((img) => ({ url: img.url, fileName: img.fileName })),
+          images: [], // Compatibilidad con clientes anteriores sin exponer adjuntos.
         })),
       };
     }
@@ -684,7 +681,7 @@ async function executeTool(name: string, args: Record<string, any>, userId: stri
       for (const sermon of sermons) {
         for (const message of sermon.messages) {
           totalNotes++;
-          const text = stripHtml(message.content);
+          const text = stripHtml(personalNote(message.content));
           fullText += text + "\n";
 
           for (const ref of extractReferences(text)) {
@@ -748,8 +745,8 @@ async function executeTool(name: string, args: Record<string, any>, userId: stri
           pastor: m.sermons.pastor,
           date: m.sermons.date.toISOString().split("T")[0],
           order: m.order,
-          plainText: stripHtml(m.content),
-          content: m.content,
+          plainText: stripHtml(personalNote(m.content)),
+          content: personalNote(m.content),
         })),
       };
     }
@@ -766,7 +763,6 @@ async function executeTool(name: string, args: Record<string, any>, userId: stri
           ? {
               OR: [
                 { referencia: { contains: search, mode: "insensitive" } },
-                { texto: { contains: search, mode: "insensitive" } },
                 { tema: { contains: search, mode: "insensitive" } },
                 { usfm: { contains: search, mode: "insensitive" } },
               ],
@@ -794,7 +790,7 @@ async function executeTool(name: string, args: Record<string, any>, userId: stri
             usfm: f.usfm,
             bible_id: f.bible_id,
             version: versionInfo?.abbreviation || "NVI",
-            texto: f.texto,
+            url: favoriteLink(f.usfm, f.bible_id),
             tema: f.tema,
             creado_en: f.creado_en,
           };
@@ -807,6 +803,7 @@ async function executeTool(name: string, args: Record<string, any>, userId: stri
       if (!referenceInput) throw new Error("El parámetro 'reference' es requerido (ej. 'Juan 3:16').");
 
       const bible = resolveVersion(args.version ? String(args.version) : undefined);
+      if (args.version && bible.key !== String(args.version).toLowerCase()) throw new Error("Versión desconocida");
       const usfm = parseReferenceToUSFM(referenceInput);
       if (!usfm) {
         throw new Error(
@@ -836,8 +833,10 @@ async function executeTool(name: string, args: Record<string, any>, userId: stri
       if (!referenceInput) throw new Error("El parámetro 'reference' es requerido (ej. 'Juan 3:16').");
 
       const bible = resolveVersion(args.version ? String(args.version) : undefined);
+      if (args.version && bible.key !== String(args.version).toLowerCase()) throw new Error("Versión desconocida");
       const usfmInput = args.usfm ? String(args.usfm).trim().toUpperCase() : null;
-      const usfm = usfmInput || parseReferenceToUSFM(referenceInput);
+      const usfm = parseReferenceToUSFM(referenceInput);
+      if (usfmInput && usfmInput !== usfm) throw new Error("La referencia y el código no coinciden.");
 
       if (!usfm) {
         throw new Error(
@@ -871,7 +870,7 @@ async function executeTool(name: string, args: Record<string, any>, userId: stri
             referencia: updated.referencia,
             usfm: updated.usfm,
             bible_id: updated.bible_id,
-            texto: updated.texto,
+            url: favoriteLink(updated.usfm, updated.bible_id),
             tema: updated.tema,
             creado_en: updated.creado_en,
           },
@@ -898,7 +897,7 @@ async function executeTool(name: string, args: Record<string, any>, userId: stri
           usfm: created.usfm,
           bible_id: created.bible_id,
           version: bible.abbreviation,
-          texto: created.texto,
+          url: favoriteLink(created.usfm, created.bible_id),
           tema: created.tema,
           creado_en: created.creado_en,
         },

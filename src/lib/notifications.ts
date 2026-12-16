@@ -76,7 +76,7 @@ export async function notifyVerseOfTheDay() {
 
     const title = verseOfTheDay ? `📖 ${verseOfTheDay.referencia}` : "📖 Versículo del Día";
     const message = verseOfTheDay
-      ? `"${verseOfTheDay.texto}"`
+      ? "Vuelve a esta cita y anota lo que quieres recordar hoy."
       : "Ya está disponible el versículo del día. ¡No te lo pierdas!";
 
     const users = await prisma.user.findMany({
@@ -364,7 +364,7 @@ export async function notifyDevotionalMorning() {
       : "Buenos días ☀️";
 
     const message = verseOfTheDay
-      ? `"${verseOfTheDay.texto}"\n\n✨ Te invitamos a hacer tu devocional de hoy.`
+      ? "Vuelve a esta cita y anota lo que quieres recordar hoy."
       : "Tu devocional del día está listo. ¡Comienza tu día con Dios!";
 
     const notifications = users.map((user) => ({

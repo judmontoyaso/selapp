@@ -93,13 +93,13 @@ const MCP_TOOLS_SUMMARY: {
   },
   {
     name: "list_favorite_verses",
-    desc: "Lista y filtra tus versículos bíblicos favoritos por cita, texto o tema",
+    desc: "Lista y filtra tus versículos bíblicos favoritos por cita o tema",
     scope: "read",
     scopeLabel: "Lectura",
   },
   {
     name: "search_bible_verse",
-    desc: "Consulta cualquier pasaje bíblico por cita y versión (NVI, NTV, RVA...)",
+    desc: "Obtén un enlace por cita y versión (NVI, NTV, RVA...)",
     scope: "read",
     scopeLabel: "Lectura",
   },
@@ -123,7 +123,7 @@ const MCP_TOOLS_SUMMARY: {
   },
   {
     name: "add_favorite_verse",
-    desc: "Guarda un versículo en tus favoritos obteniendo su texto automáticamente",
+    desc: "Guarda una cita y su enlace en tus favoritos",
     scope: "write",
     scopeLabel: "Escritura",
   },

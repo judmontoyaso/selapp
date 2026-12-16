@@ -13,7 +13,8 @@ export async function POST(request: Request) {
   const authHeader = request.headers.get("authorization");
   const expectedSecret = process.env.N8N_WEBHOOK_SECRET;
 
-  if (expectedSecret && authHeader !== `Bearer ${expectedSecret}`) {
+  if (!expectedSecret) return NextResponse.json({ error: "Integración no configurada" }, { status: 503 });
+  if (authHeader !== `Bearer ${expectedSecret}`) {
     return NextResponse.json({ error: "No autorizado" }, { status: 401 });
   }
 
@@ -26,7 +27,7 @@ export async function POST(request: Request) {
 
   const { reference, tema } = body;
 
-  if (!reference) {
+  if (typeof reference !== "string" || !reference.trim()) {
     return NextResponse.json(
       { error: "Campo 'reference' requerido. Ej: { reference: 'Juan 3:16', tema: 'Amor de Dios' }" },
       { status: 400 }

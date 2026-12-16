@@ -1,3 +1,4 @@
+import { personalNote } from "@/lib/verse-extract";
 import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
@@ -49,7 +50,7 @@ export async function GET(request: Request) {
     for (const sermon of sermons) {
       for (const message of sermon.messages) {
         totalNotes++;
-        const text = stripHtml(message.content);
+        const text = stripHtml(personalNote(message.content));
         fullText += text + "\n";
 
         for (const ref of extractReferences(text)) {

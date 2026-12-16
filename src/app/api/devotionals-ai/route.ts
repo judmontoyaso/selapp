@@ -1,3 +1,4 @@
+import { authOptions } from "@/lib/auth-options";
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { prisma } from "@/lib/prisma";
@@ -9,7 +10,7 @@ export async function GET(request: Request) {
     const date = searchParams.get("date");
     const includeAnswers = searchParams.get("includeAnswers") === "true";
 
-    const session = await getServerSession();
+    const session = await getServerSession(authOptions);
     const userId = session?.user?.email
       ? (await prisma.user.findUnique({ where: { email: session.user.email } }))?.id
       : null;
@@ -73,6 +74,9 @@ export async function GET(request: Request) {
 
 // POST: Crear devocional (con OpenAI o datos manuales)
 export async function POST(request: Request) {
+  const secret = process.env.N8N_WEBHOOK_SECRET;
+  if (!secret) return NextResponse.json({error:"Integración no configurada"},{status:503});
+  if (request.headers.get("authorization") !== "Bearer " + secret) return NextResponse.json({error:"No autorizado"},{status:401});
   try {
     const body = await request.json();
     const {

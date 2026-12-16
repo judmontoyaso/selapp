@@ -1,3 +1,5 @@
+import { personalNote } from "@/lib/verse-extract";
+import { safeNote } from "@/lib/safe-note";
 import { prisma } from "@/lib/prisma";
 import { verifyShareToken } from "@/lib/share-token";
 import Link from "next/link";
@@ -14,12 +16,12 @@ async function getSharedSermon(token: string) {
 
   return prisma.sermons.findUnique({
     where: { id: sermonId },
-    include: {
+    select: {
+      title: true, pastor: true, date: true,
       messages: {
         orderBy: { order: "asc" },
-        include: { images: true },
+        select: { id: true, content: true, createdAt: true },
       },
-      user: { select: { name: true } },
     },
   });
 }
@@ -29,6 +31,7 @@ export async function generateMetadata(context: any): Promise<Metadata> {
   const params = await context.params;
   const sermon = await getSharedSermon(params.token);
   return {
+    referrer: "no-referrer",
     title: sermon ? `${sermon.title} · Selapp` : "Sermón no encontrado · Selapp",
     robots: { index: false, follow: false },
   };
@@ -81,7 +84,6 @@ export default async function SharedSermonPage(context: any) {
             <h1 className="text-2xl sm:text-3xl font-bold text-selapp-brown mb-2">{sermon.title}</h1>
             <p className="text-selapp-brown-light text-sm sm:text-base">
               Pastor: {sermon.pastor} • {formatDate(sermon.date)}
-              {sermon.user?.name ? ` • Notas de ${sermon.user.name}` : ""}
             </p>
           </div>
 
@@ -97,23 +99,9 @@ export default async function SharedSermonPage(context: any) {
                     <span>{formatTime(message.createdAt)}</span>
                   </div>
 
-                  {message.images.length > 0 && (
-                    <div className="mb-4 grid grid-cols-2 gap-3">
-                      {message.images.map((img) => (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          key={img.id}
-                          src={img.url}
-                          alt={img.fileName}
-                          className="w-full h-auto rounded-xl shadow"
-                        />
-                      ))}
-                    </div>
-                  )}
-
                   <div
                     className="prose-selapp text-selapp-brown leading-relaxed"
-                    dangerouslySetInnerHTML={{ __html: message.content }}
+                    dangerouslySetInnerHTML={{ __html: safeNote(personalNote(message.content)) }}
                   />
 
                   {index < sermon.messages.length - 1 && (
