@@ -1,3 +1,4 @@
+import { shareOrigin } from "@/lib/site";
 import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
@@ -30,7 +31,7 @@ export async function POST(request: Request, context: any) {
     }
 
     const token = createShareToken(sermon.id);
-    const origin = process.env.NEXTAUTH_URL || new URL(request.url).origin;
+    const origin = shareOrigin(request.url);
     return NextResponse.json({
       url: `${origin}/share/sermon/${token}`,
       title: sermon.title,

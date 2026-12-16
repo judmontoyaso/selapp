@@ -1,3 +1,4 @@
+import { publicOrigin, SUPPORT_EMAIL } from "./site";
 import nodemailer from 'nodemailer';
 
 interface SendEmailOptions {
@@ -24,6 +25,7 @@ export async function sendEmail({ to, subject, html }: SendEmailOptions): Promis
   try {
     await transporter.sendMail({
       from: `"${process.env.EMAIL_FROM_NAME || 'Selapp'}" <${process.env.EMAIL_FROM || process.env.EMAIL_USER}>`,
+      replyTo: SUPPORT_EMAIL,
       to,
       subject,
       html,
@@ -38,7 +40,7 @@ export async function sendEmail({ to, subject, html }: SendEmailOptions): Promis
  * Envía un email de recuperación de contraseña
  */
 export async function sendPasswordResetEmail(email: string, token: string): Promise<void> {
-  const resetUrl = `${process.env.NEXTAUTH_URL}/auth/reset-password?token=${token}`;
+  const resetUrl = `${publicOrigin()}/auth/reset-password?token=${encodeURIComponent(token)}`;
   
   const html = `
     <!DOCTYPE html>
@@ -143,8 +145,8 @@ export async function sendPasswordResetEmail(email: string, token: string): Prom
           </div>
           
           <div class="footer">
-            <p>Este es un email automático de Selapp - Tu compañero espiritual</p>
-            <p>Por favor, no respondas a este mensaje.</p>
+            <p>Selapp · Tu fe continúa después del amén.</p>
+            <p>¿Necesitas ayuda? Escríbenos a <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a>.</p>
           </div>
         </div>
       </body>
@@ -255,13 +257,13 @@ export async function sendPasswordChangedEmail(email: string): Promise<void> {
             <p>Si no realizaste este cambio, por favor contacta a nuestro equipo de soporte de inmediato para proteger tu cuenta.</p>
             
             <div style="text-align: center;">
-              <a href="${process.env.NEXTAUTH_URL}/auth/signin" class="button">Iniciar Sesión</a>
+              <a href="${publicOrigin()}/auth/signin" class="button">Iniciar Sesión</a>
             </div>
           </div>
           
           <div class="footer">
-            <p>Este es un email automático de Selapp - Tu compañero espiritual</p>
-            <p>Por favor, no respondas a este mensaje.</p>
+            <p>Selapp · Tu fe continúa después del amén.</p>
+            <p>¿Necesitas ayuda? Escríbenos a <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a>.</p>
           </div>
         </div>
       </body>

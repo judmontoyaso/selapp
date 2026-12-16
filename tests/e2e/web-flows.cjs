@@ -19,6 +19,7 @@ module.exports=async function testWeb(base,token,id){
       const manifest=await (await ctx.request.get(base+'/manifest.json')).json();
       assert.equal(manifest.icons.length,4);
       for(const icon of manifest.icons)assert.equal((await ctx.request.get(base+icon.src)).status(),200);
+      await landing.locator('footer a[href="mailto:ayuda@selapp.co"]').waitFor();
       await landing.goto(base+'/auth/signin');
       await landing.locator('img[src*="/vuelo/"]:visible').first().waitFor();
       await landing.close();
@@ -26,6 +27,8 @@ module.exports=async function testWeb(base,token,id){
       const page=await ctx.newPage();
       page.setDefaultTimeout(12000);
       const button=name=>page.getByRole('button',{name,exact:true}).first();
+      await page.goto(base+'/settings');
+      await page.locator('a[href="mailto:ayuda@selapp.co"]').first().waitFor();
       await page.goto(base+'/reflections');
       await page.getByText('Los salmos · Ana',{exact:false}).last().waitFor({state:"attached"});
       await page.getByText('Llamar',{exact:true}).waitFor();

@@ -1,3 +1,4 @@
+import { SITE_URL } from "@/lib/site";
 import type { Metadata, Viewport } from "next";
 import { Inter, Lora } from "next/font/google";
 import "./globals.css";
@@ -13,6 +14,7 @@ const inter = Inter({ subsets: ["latin"], variable: "--font-sans" });
 const lora = Lora({ subsets: ["latin"], variable: "--font-serif" });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: "Selapp — Sermones y Reflexiones",
   description:
     "Tu fe continúa después del amén. Organiza tus sermones, versículos y reflexiones.",

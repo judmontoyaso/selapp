@@ -105,3 +105,19 @@ test('El progreso del plan incluye días fuera del historial reciente', async ()
   assert.deepEqual(body.readings, []);
   assert.deepEqual(body.completed, ['Salmos 23:1-4']);
 });
+
+test('Dominio oficial y clientes previos conservan enlaces de confianza',()=>{
+  const {shareOrigin,publicOrigin,SUPPORT_LINK}=require('../src/lib/site.ts');
+  const previous=process.env.VERCEL_ENV;
+  try{
+    process.env.VERCEL_ENV='production';
+    assert.equal(publicOrigin(),'https://www.selapp.co');
+    assert.equal(shareOrigin('https://www.selapp.co/api'),'https://www.selapp.co');
+    assert.equal(shareOrigin('https://selapp.vercel.app/api'),'https://selapp.vercel.app');
+    assert.equal(shareOrigin('https://selapp.vercel.app.example.invalid/api'),'https://www.selapp.co');
+    assert.equal(SUPPORT_LINK,'mailto:ayuda@selapp.co');
+  }finally{
+    if(previous===undefined)delete process.env.VERCEL_ENV;
+    else process.env.VERCEL_ENV=previous;
+  }
+});

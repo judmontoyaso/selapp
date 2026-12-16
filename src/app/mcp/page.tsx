@@ -1,5 +1,6 @@
 "use client";
 
+import { SITE_URL } from "@/lib/site";
 import McpHistory from "@/components/McpHistory";
 import { useState, useEffect, useCallback } from "react";
 import { useSession } from "next-auth/react";
@@ -155,13 +156,7 @@ export default function McpPage() {
   const [visibleKeys, setVisibleKeys] = useState<Record<string, boolean>>({});
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<"url" | "json" | "headers">("url");
-  const [origin, setOrigin] = useState("https://selapp.vercel.app");
-
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      setOrigin(window.location.origin);
-    }
-  }, []);
+  const origin = SITE_URL;
 
   const fetchKeys = useCallback(async () => {
     try {

@@ -1,5 +1,6 @@
 'use client';
 
+import { SUPPORT_EMAIL, SUPPORT_LINK } from "@/lib/site";
 import { useState, type FormEvent } from "react";
 import { signIn, signOut, useSession } from "next-auth/react";
 
@@ -50,5 +51,6 @@ export default function DeleteAccount() {
           <button disabled={busy} className="rounded-lg bg-red-800 px-5 py-3 text-white">{busy ? "Eliminando…" : "Eliminar mi cuenta definitivamente"}</button>
         </form>}
     </>}
+    <p className="text-sm text-muted-foreground">Si no puedes acceder a tu cuenta, solicita ayuda en <a className="underline" href={SUPPORT_LINK}>{SUPPORT_EMAIL}</a>. No envíes tu contraseña ni códigos de acceso.</p>
   </main>;
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { SUPPORT_EMAIL, SUPPORT_LINK } from "@/lib/site";
 import { useState, useEffect } from "react";
 import { useSession } from "next-auth/react";
 import Link from "next/link";
@@ -174,6 +175,7 @@ export default function Home() {
         <footer className="border-t border-selapp-brown/10">
           <div className="container mx-auto max-w-6xl px-4 py-8 flex flex-col sm:flex-row items-center justify-between gap-3">
             <Logo size={26} />
+            <a className="text-sm font-medium text-primary hover:underline" href={SUPPORT_LINK}>{SUPPORT_EMAIL}</a>
             <p className="text-xs text-selapp-brown-light">
               {slogan}
             </p>

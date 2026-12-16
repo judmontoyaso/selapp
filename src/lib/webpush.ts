@@ -1,3 +1,4 @@
+import { SUPPORT_LINK } from "./site";
 import webpush from "web-push";
 import { prisma } from "@/lib/prisma";
 
@@ -5,7 +6,7 @@ import { prisma } from "@/lib/prisma";
 const configureVapid = () => {
   const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || process.env.VAPID_PUBLIC_KEY;
   const privateKey = process.env.VAPID_PRIVATE_KEY;
-  const subject = process.env.VAPID_SUBJECT || "mailto:admin@selapp.com";
+  const subject = process.env.VAPID_SUBJECT || SUPPORT_LINK;
 
   if (!publicKey || !privateKey) {
     throw new Error("VAPID keys not configured. Check NEXT_PUBLIC_VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY");

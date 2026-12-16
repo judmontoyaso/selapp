@@ -1,7 +1,8 @@
+import { SUPPORT_EMAIL } from "@/lib/site";
 import Link from "next/link";
 
 export default function Privacy() {
-  const contact = process.env.PRIVACY_CONTACT_EMAIL;
+  const contact = SUPPORT_EMAIL;
   return <main className="mx-auto max-w-2xl space-y-5 px-6 py-16 leading-relaxed">
     <h1 className="font-serif text-3xl">Política de privacidad de Selapp</h1>
     <p>16 de diciembre de 2026</p>
@@ -17,6 +18,6 @@ export default function Privacy() {
     <p>La app se comunica por HTTPS con Selapp. Los proveedores de alojamiento y almacenamiento, incluidos Vercel y Supabase, procesan datos para prestar el servicio. Android guarda la sesión en almacenamiento seguro y conserva notas y cambios pendientes en una base local. Cerrar sesión conserva estas copias.</p>
     <p>Los datos de la cuenta permanecen en la base de datos mientras mantengas la cuenta. Puedes <Link className="underline" href="/eliminar-cuenta">eliminar tu cuenta y sus registros</Link>. Elimina las copias de otros teléfonos desde los ajustes de almacenamiento de Android. Los archivos de imágenes de la web almacenados por separado pueden permanecer tras borrar los registros.</p>
     <p>Las copias de recuperación se guardan con acceso restringido y pueden conservar información anterior a la eliminación de la cuenta. No incluyas contraseñas ni notas privadas en solicitudes de soporte.</p>
-    {contact && <p>Contacto de privacidad de Selapp: <a className="underline" href={"mailto:" + contact}>{contact}</a></p>}
+    {contact && <p>Para consultar, corregir o eliminar tus datos, escríbenos a <a className="underline" href={"mailto:" + contact}>{contact}</a></p>}
   </main>;
 }

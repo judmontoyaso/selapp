@@ -61,6 +61,7 @@ async function run() {
     for(const page of ['/privacidad','/eliminar-cuenta']) {
       const response=await fetch(base+page,{redirect:'manual'});
       assert.equal(response.status,200,page);
+      assert.match(await response.text(),/mailto:ayuda@selapp\.co/);
     }
     console.log('OK · Páginas de privacidad y eliminación');
     let cookie='';

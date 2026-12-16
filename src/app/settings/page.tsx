@@ -1,6 +1,7 @@
+import { SUPPORT_EMAIL, SUPPORT_LINK } from "@/lib/site";
 import Link from "next/link";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
-import { KeyRound, Church, ChevronRight } from "lucide-react";
+import { KeyRound, Church, ChevronRight, Mail, ShieldCheck } from "lucide-react";
 
 export default function Settings() {
   return (
@@ -30,6 +31,12 @@ export default function Settings() {
         </div>
         <ChevronRight />
       </Link>
+      <Link href="/privacidad" className="flex items-center gap-3 rounded-2xl border border-border p-5 bg-card">
+        <ShieldCheck /><span className="flex-1">Privacidad y datos</span><ChevronRight />
+      </Link>
+      <a href={SUPPORT_LINK} className="flex items-center gap-3 rounded-2xl border border-border p-5 bg-card">
+        <Mail /><span className="flex-1">Ayuda y contacto<span className="block text-muted-foreground text-sm">{SUPPORT_EMAIL}</span></span>
+      </a>
     </main>
   );
 }
