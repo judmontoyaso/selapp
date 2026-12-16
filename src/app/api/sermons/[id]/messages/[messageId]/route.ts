@@ -16,7 +16,10 @@ export async function PUT(
     const body = await request.json();
     const { content } = body;
 
-    if (!content || content.trim() === "") {
+    if (typeof content === "string" && (content.length > 100000 || /data\s*:\s*image\//i.test(content) || /<img\b/i.test(content))) {
+      return NextResponse.json({ error: "Guarda la nota sin imágenes y con un máximo de 100.000 caracteres." }, { status: 400 });
+    }
+    if (typeof content !== "string" || content.trim() === "") {
       return NextResponse.json(
         { error: "El contenido es requerido" },
         { status: 400 }

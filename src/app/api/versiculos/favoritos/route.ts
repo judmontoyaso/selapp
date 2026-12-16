@@ -1,3 +1,4 @@
+import { BIBLE_VERSIONS, readingUrl } from "@/lib/youversion";
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth-options";
@@ -50,6 +51,11 @@ export async function POST(request: Request) {
     );
   }
 
+  const version = Object.values(BIBLE_VERSIONS).find(v => v.id === bible_id);
+  if (!version || typeof usfm !== "string" || !/^[A-Z0-9]{3}\.\d+(?:\.\d+(?:-\d+)?)?$/.test(usfm)) {
+    return NextResponse.json({ error: "Referencia o versión desconocida" }, { status: 400 });
+  }
+
   // Evitar duplicados silenciosamente
   const existing = await prisma.versiculos_favoritos.findUnique({
     where: { user_id_usfm: { user_id: userId, usfm } },
@@ -64,7 +70,7 @@ export async function POST(request: Request) {
       referencia,
       usfm,
       bible_id,
-      texto,
+      texto: readingUrl(usfm, version),
       tema: tema ?? null,
     },
   });

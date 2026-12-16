@@ -7,6 +7,9 @@ import { FiSearch, FiShuffle, FiHeart, FiTrash2, FiBookOpen } from "react-icons/
 import { BIBLE_VERSIONS, DEFAULT_VERSION } from "@/lib/youversion";
 
 interface VerseResult {
+  external_url?: string;
+  copyright?: string;
+  source?: string;
   reference: string;
   text: string;
   usfm: string;
@@ -107,8 +110,9 @@ export default function VersiculosPage() {
       const res = await fetch(`/api/versiculos/aleatorio?version=${version}`);
       const data = await res.json();
       if (res.ok) setRandomResult(data);
+      else setSearchError(data.error);
     } catch {
-      // silent
+      setSearchError("No se pudo consultar el pasaje");
     } finally {
       setLoadingRandom(false);
     }
@@ -190,8 +194,8 @@ export default function VersiculosPage() {
           {Object.values(BIBLE_VERSIONS).map((v) => (
             <button
               key={v.key}
-              onClick={() => v.available && setVersion(v.key)}
-              disabled={!v.available}
+              onClick={() => { setVersion(v.key); setSearchResult(null); setRandomResult(null); setSearchError(null); }}
+              disabled={!v.available || searching || loadingRandom}
               title={v.available ? v.name : `${v.name} — próximamente`}
               className={`px-3.5 py-1.5 rounded-full text-sm font-semibold transition-all border ${
                 version === v.key
@@ -320,7 +324,8 @@ export default function VersiculosPage() {
                       </span>
                     )}
                     <p className="text-gray-800 leading-relaxed font-serif italic mb-3 text-base">
-                      {f.texto}
+                      {f.texto.startsWith("https://www.bible.com/es/bible/") ?
+                        <a href={f.texto} target="_blank" rel="noopener noreferrer" className="underline">Leer en Bible.com ↗</a> : f.texto}
                     </p>
                     <div className="flex items-center justify-between border-t border-selapp-brown/10 pt-2">
                       <p className="font-semibold text-selapp-brown text-sm">{f.referencia}</p>
@@ -374,6 +379,11 @@ function VerseCard({
   saving: boolean;
   onSave?: () => void;
 }) {
+  if (verse.external_url) return (
+    <a className="mt-4 block rounded-xl bg-selapp-beige p-4 font-semibold underline" href={verse.external_url} target="_blank" rel="noopener noreferrer">
+      Leer {verse.reference} en NTV · Bible.com ↗
+    </a>
+  );
   return (
     <div className="mt-4 bg-selapp-beige/60 rounded-xl border-l-4 border-selapp-brown p-4 sm:p-5">
       {verse.tema && (
@@ -384,6 +394,7 @@ function VerseCard({
       <p className="text-gray-800 text-base sm:text-lg leading-relaxed font-serif italic mb-4">
         {verse.text}
       </p>
+      <p className="mb-3 text-xs">{verse.copyright} <a className="underline" href={verse.source} target="_blank" rel="noopener noreferrer">YouVersion</a></p>
       <div className="flex items-center justify-between border-t border-selapp-brown/10 pt-3">
         <p className="font-semibold text-selapp-brown text-sm">{verse.reference}</p>
         <div className="flex items-center gap-2">

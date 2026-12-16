@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getPassage, NVI_NAME, NVI_BIBLE_ID } from "@/lib/youversion";
+import { NVI_CREDIT, getPassage, NVI_NAME, NVI_BIBLE_ID } from "@/lib/youversion";
 
 export async function GET() {
   try {
@@ -9,10 +9,13 @@ export async function GET() {
       orderBy: { creado_en: 'desc' }
     });
 
-    if (stored) {
+    const since = Date.now() - 86400000;
+    if (stored?.usfm && stored.bible_id === NVI_BIBLE_ID && stored.creado_en.getTime() >= since) {
+      const passage = await getPassage(stored.usfm);
       return NextResponse.json({
         reference: stored.referencia,
-        text: stored.texto,
+        text: passage.content,
+        copyright: NVI_CREDIT,
         usfm: stored.usfm,
         bible_id: stored.bible_id,
         version: 'nvi',
@@ -20,7 +23,7 @@ export async function GET() {
         translation: NVI_NAME,
         date: stored.creado_en.toISOString(),
         source: 'n8n'
-      });
+      }, { headers: { 'Cache-Control': 'private, no-store' } });
     }
 
     // 2. Fallback: generarlo desde bible_verses
@@ -29,6 +32,7 @@ export async function GET() {
     return NextResponse.json({
       reference: dailyVerse.reference,
       text: dailyVerse.text,
+      copyright: NVI_CREDIT,
       usfm: dailyVerse.usfm,
       bible_id: NVI_BIBLE_ID,
       book: dailyVerse.book,
@@ -39,7 +43,7 @@ export async function GET() {
       translation: NVI_NAME,
       date: new Date().toISOString(),
       source: 'generated'
-    });
+    }, { headers: { 'Cache-Control': 'private, no-store' } });
 
   } catch (error) {
     console.error("Error fetching verse of the day:", error);

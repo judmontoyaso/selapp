@@ -5,6 +5,7 @@ import { useSession } from "next-auth/react";
 import { FiHeart } from "react-icons/fi";
 
 interface VerseOfDay {
+  copyright?: string;
   reference: string;
   text: string;
   book: string;
@@ -143,6 +144,7 @@ export default function VerseOfTheDay() {
         {verse.text}
       </div>
 
+      {verse.copyright && <p className="mb-3 text-xs">{verse.copyright} · YouVersion</p>}
       {/* Footer minimalista */}
       <div className="flex items-center justify-between pt-4 border-t border-selapp-brown/10">
         <div className="flex items-center gap-2">

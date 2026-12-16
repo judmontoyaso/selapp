@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { parseReferenceToUSFM, getPassage, NVI_BIBLE_ID, NVI_NAME } from "@/lib/youversion";
+import { parseReferenceToUSFM, readingUrl, BIBLE_VERSIONS, NVI_BIBLE_ID, NVI_NAME } from "@/lib/youversion";
 
 // POST /api/webhooks/n8n/verse-of-day
 // Llamado por n8n para guardar el versículo diario en la tabla versiculos_diarios.
@@ -49,17 +49,8 @@ export async function POST(request: Request) {
     );
   }
 
-  // Obtener texto desde YouVersion NVI
-  let texto = reference;
-  let resolvedReference = reference;
-  try {
-    const passage = await getPassage(usfm);
-    texto = passage.content;
-    resolvedReference = passage.reference;
-  } catch (err) {
-    console.error("YouVersion error in verse-of-day webhook:", err);
-    // Continuar — guardar con el texto de referencia como fallback
-  }
+  const texto = readingUrl(usfm, BIBLE_VERSIONS.nvi);
+  const resolvedReference = reference;
 
   try {
     const saved = await prisma.versiculos_diarios.create({

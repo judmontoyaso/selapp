@@ -6,7 +6,7 @@ import { wordFrequencies } from "@/lib/word-stats";
 import {
   autoLinkBibleVerses,
   BIBLE_VERSIONS,
-  getPassage,
+  readingUrl,
   parseReferenceToUSFM,
   resolveVersion,
 } from "@/lib/youversion";
@@ -216,7 +216,7 @@ const MCP_TOOLS = [
   },
   {
     name: "search_bible_verse",
-    description: "Busca y obtiene el texto de cualquier pasaje o versículo bíblico por cita en español (ej. 'Juan 3:16', 'Salmos 23:1-4') y versión bíblica (nvi, ntv, rva, nbla, lbla).",
+    description: "Obtiene un enlace de lectura para cualquier pasaje o versículo bíblico por cita en español (ej. 'Juan 3:16', 'Salmos 23:1-4') y versión bíblica (nvi, ntv, rva, nbla, lbla).",
     inputSchema: {
       type: "object",
       properties: {
@@ -234,7 +234,7 @@ const MCP_TOOLS = [
   },
   {
     name: "add_favorite_verse",
-    description: "Guarda un versículo bíblico en la lista de favoritos del usuario. Si solo se envía la cita bíblica (ej. 'Filipenses 4:13'), consulta automáticamente su texto y código USFM.",
+    description: "Guarda un versículo bíblico en la lista de favoritos del usuario. Si solo se envía la cita bíblica (ej. 'Filipenses 4:13'), guarda su referencia y código USFM.",
     inputSchema: {
       type: "object",
       properties: {
@@ -814,15 +814,14 @@ async function executeTool(name: string, args: Record<string, any>, userId: stri
         );
       }
 
-      const passage = await getPassage(usfm, "text", bible.key);
       const existingFav = await prisma.versiculos_favoritos.findUnique({
         where: { user_id_usfm: { user_id: userId, usfm } },
       });
 
       return {
-        reference: passage.reference || referenceInput,
+        reference: referenceInput,
         usfm,
-        text: passage.content,
+        url: readingUrl(usfm, bible),
         bible_id: bible.id,
         version: bible.key,
         abbreviation: bible.abbreviation,
@@ -846,16 +845,8 @@ async function executeTool(name: string, args: Record<string, any>, userId: stri
         );
       }
 
-      let finalReference = referenceInput;
-      let finalTexto = args.texto ? String(args.texto).trim() : "";
-
-      if (!finalTexto) {
-        const passage = await getPassage(usfm, "text", bible.key);
-        finalTexto = passage.content;
-        if (passage.reference) {
-          finalReference = passage.reference;
-        }
-      }
+      const finalReference = referenceInput;
+      const finalTexto = readingUrl(usfm, bible);
 
       const tema = args.tema ? String(args.tema).trim() : null;
 

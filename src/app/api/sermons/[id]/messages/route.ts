@@ -24,7 +24,13 @@ export async function POST(request: Request, context: any) {
       if (existing) return NextResponse.json(existing);
     }
 
-    if (!content || content.trim() === "") {
+    if (imageUrls?.length) {
+      return NextResponse.json({ error: "Las fotos están en pausa. Conserva tu nota y envíala sin adjuntos." }, { status: 403 });
+    }
+    if (typeof content === "string" && (content.length > 100000 || /data\s*:\s*image\//i.test(content) || /<img\b/i.test(content))) {
+      return NextResponse.json({ error: "Guarda la nota sin imágenes y con un máximo de 100.000 caracteres." }, { status: 400 });
+    }
+    if (typeof content !== "string" || content.trim() === "") {
       return NextResponse.json(
         { error: "El contenido del mensaje es requerido" },
         { status: 400 }
@@ -41,22 +47,13 @@ export async function POST(request: Request, context: any) {
       },
     });
 
-    // Crear el mensaje con sus imágenes
+    // Crear el mensaje
     const message = await prisma.messages.create({
       data: {
         ...(clientId && { id: clientId }),
         sermonId: params.id,
         content: processedContent,
         order: messageCount,
-        ...(imageUrls && imageUrls.length > 0 && {
-          images: {
-            create: imageUrls.map((img: any) => ({
-              url: img.url,
-              fileName: img.fileName,
-              fileSize: img.fileSize,
-            })),
-          },
-        }),
       },
       include: {
         images: true,

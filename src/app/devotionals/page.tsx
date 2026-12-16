@@ -23,6 +23,7 @@ interface Devotional {
 }
 
 interface VerseOfDay {
+  copyright?: string;
   reference: string;
   text: string;
   book: string;
@@ -108,8 +109,8 @@ export default function DevotionalsPage() {
                 <div className="bg-selapp-beige dark:bg-selapp-brown/20 p-6 rounded-xl border-l-4 border-selapp-brown">
                   <div
                     className="text-gray-800 dark:text-gray-200 text-xl mb-4 leading-relaxed italic"
-                    dangerouslySetInnerHTML={{ __html: `"${verseOfDay.text}"` }}
-                  />
+                  >{verseOfDay.text}</div>
+                  {verseOfDay.copyright && <p className="mb-3 text-xs">{verseOfDay.copyright} · YouVersion</p>}
 
                   <div className="flex items-center justify-between">
                     <p className="text-selapp-brown dark:text-selapp-beige font-bold">

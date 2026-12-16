@@ -1,10 +1,13 @@
+import { verseResponse } from "@/lib/verse-response";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getPassage, resolveVersion } from "@/lib/youversion";
+import { resolveVersion } from "@/lib/youversion";
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
-  const bible = resolveVersion(searchParams.get("version"));
+  const key = searchParams.get("version")?.toLowerCase();
+  const bible = resolveVersion(key);
+  if (key && key !== bible.key) return NextResponse.json({ error: "Versión desconocida" }, { status: 400 });
 
   try {
     const allVerses = await prisma.bible_verses.findMany({
@@ -25,31 +28,7 @@ export async function GET(request: Request) {
     const bookCode = randomVerse.codigo_libro || "GEN";
     const usfm = `${bookCode}.${randomVerse.capitulo}.${randomVerse.versiculo}`;
 
-    try {
-      const passage = await getPassage(usfm, "text", bible.key);
-      return NextResponse.json({
-        reference: passage.reference || reference,
-        text: passage.content,
-        usfm,
-        bible_id: bible.id,
-        tema: randomVerse.tema ?? undefined,
-        translation: bible.name,
-        version: bible.key,
-        abbreviation: bible.abbreviation,
-      });
-    } catch {
-      // Fallback si YouVersion falla
-      return NextResponse.json({
-        reference,
-        text: reference,
-        usfm,
-        bible_id: bible.id,
-        tema: randomVerse.tema ?? undefined,
-        translation: bible.name,
-        version: bible.key,
-        abbreviation: bible.abbreviation,
-      });
-    }
+    return await verseResponse(bible, usfm, reference, randomVerse.tema ?? undefined);
   } catch (error) {
     console.error("Error getting random verse:", error);
     return NextResponse.json({ error: "Error al obtener versículo" }, { status: 500 });

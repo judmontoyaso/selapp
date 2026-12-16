@@ -49,6 +49,15 @@ async function run() {
       await delay(500);
     }
     assert.equal((await fetch(base+'/api/check-env')).status,404);
+    const anonymous=await fetch(base+'/api/upload',{method:'POST',redirect:'manual'});
+    assert.equal(anonymous.status,307);
+    const query=base+'/api/versiculos/buscar?q=Juan%203%3A16&version=';
+    assert.equal((await fetch(query+'invalid')).status,400);
+    const external=await fetch(query+'ntv');
+    assert.match(external.headers.get('cache-control'),/no-store/);
+    const reading=await external.json();
+    assert.equal(reading.external_url,'https://www.bible.com/es/bible/127/JHN.3.16.NTV');
+    assert.equal(reading.text,undefined);
     for(const page of ['/privacidad','/eliminar-cuenta']) {
       const response=await fetch(base+page,{redirect:'manual'});
       assert.equal(response.status,200,page);
@@ -82,6 +91,9 @@ async function run() {
     const login=await api('POST','/auth/mobile-login',{email,password});
     assert.equal(login.user.id,registered.user.id);
     cookie='__Secure-next-auth.session-token='+login.token+'; next-auth.session-token='+login.token;
+    const disabled=await api('POST','/upload',{},403);
+    assert.equal(disabled.code,'PHOTOS_PAUSED');
+    console.log('OK · Fotos en pausa y NTV externa');
     assert.equal((await api('GET','/sermons?page=1&limit=50')).meta.total,0);
     console.log('OK · Registro, sesión móvil y listado');
     const change=async(action,church,preacher,status=200)=>

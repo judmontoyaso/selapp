@@ -43,7 +43,6 @@ export default function SermonChatPage() {
   const [loading, setLoading] = useState(true);
   const [newMessage, setNewMessage] = useState("");
   const [uploading, setUploading] = useState(false);
-  const [selectedImages, setSelectedImages] = useState<File[]>([]);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingContent, setEditingContent] = useState("");
   const [editingSermon, setEditingSermon] = useState(false);
@@ -59,7 +58,6 @@ export default function SermonChatPage() {
   const [deleteMessageId, setDeleteMessageId] = useState<string | null>(null);
   const [deletingMessage, setDeletingMessage] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const fetchSermon = useCallback(async () => {
@@ -98,65 +96,27 @@ export default function SermonChatPage() {
     }
   }, [viewMode]);
 
-  const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files) {
-      const filesArray = Array.from(e.target.files);
-      setSelectedImages((prev) => [...prev, ...filesArray]);
-    }
-  };
-
-  const removeImage = (index: number) => {
-    setSelectedImages((prev) => prev.filter((_, i) => i !== index));
-  };
-
-  const uploadImages = async (): Promise<any[]> => {
-    const uploadedImages = [];
-
-    for (const file of selectedImages) {
-      const formData = new FormData();
-      formData.append("file", file);
-
-      const response = await fetch("/api/upload", {
-        method: "POST",
-        body: formData,
-      });
-
-      if (response.ok) {
-        const data = await response.json();
-        uploadedImages.push(data);
-      }
-    }
-
-    return uploadedImages;
-  };
-
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!newMessage.trim() && selectedImages.length === 0) return;
+    if (!newMessage.trim()) return;
 
     setUploading(true);
 
     try {
-      let imageUrls: any[] = [];
-
-      if (selectedImages.length > 0) {
-        imageUrls = await uploadImages();
-      }
-
       const response = await fetch(`/api/sermons/${params.id}/messages`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          content: newMessage || "(Imagen adjunta)",
-          imageUrls,
+          content: newMessage,
         }),
       });
 
       if (response.ok) {
         setNewMessage("");
-        setSelectedImages([]);
         fetchSermon();
+      } else {
+        toast.error((await response.json()).error || "No se guardó la nota");
       }
     } catch (error) {
       console.error("Error sending message:", error);
@@ -700,47 +660,13 @@ export default function SermonChatPage() {
       {viewMode === 'chat' && !editingId && (
         <div className="fixed bottom-0 left-0 right-0 p-4 bg-white/90 backdrop-blur-md border-t border-selapp-brown/10 shadow-[0_-4px_20px_-10px_rgba(0,0,0,0.1)] z-20">
           <div className="container mx-auto max-w-4xl">
-            {/* Image Preview */}
-            {selectedImages.length > 0 && (
-              <div className="mb-3 flex gap-2 overflow-x-auto pb-2">
-                {selectedImages.map((file, index) => (
-                  <div key={index} className="relative flex-shrink-0">
-                    <Image
-                      src={URL.createObjectURL(file)}
-                      alt={file.name || "Preview"}
-                      width={96}
-                      height={96}
-                      unoptimized
-                      className="h-24 w-24 object-cover rounded-lg"
-                    />
-                    <button
-                      onClick={() => removeImage(index)}
-                      className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-sm shadow-lg hover:bg-red-600"
-                    >
-                      ×
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
-
             <form onSubmit={handleSendMessage} className="space-y-3">
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/*"
-                multiple
-                onChange={handleImageSelect}
-                className="hidden"
-              />
-
               {/* Rich Text Editor */}
               <RichTextEditor
                 content={newMessage}
                 onChange={setNewMessage}
                 placeholder="Escribe tu nota aquí..."
                 disabled={uploading}
-                onAttachClick={() => fileInputRef.current?.click()}
               />
 
               <div className="flex gap-3">
@@ -748,7 +674,6 @@ export default function SermonChatPage() {
                   type="button"
                   onClick={() => {
                     setNewMessage("");
-                    setSelectedImages([]);
                   }}
                   className="flex-1 px-6 py-3 rounded-xl border border-selapp-brown/20 text-selapp-brown hover:bg-selapp-beige transition-all"
                   disabled={uploading}
@@ -758,7 +683,7 @@ export default function SermonChatPage() {
                 <button
                   type="submit"
                   className="flex-1 px-6 py-3 rounded-xl bg-selapp-brown hover:bg-selapp-brown-dark text-white transition-all shadow-lg hover:shadow-xl disabled:opacity-50 font-medium"
-                  disabled={uploading || (!newMessage.trim() && selectedImages.length === 0)}
+                  disabled={uploading || (!newMessage.trim())}
                 >
                   {uploading ? "Guardando..." : "Guardar Nota"}
                 </button>
