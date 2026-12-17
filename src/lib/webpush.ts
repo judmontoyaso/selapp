@@ -64,8 +64,8 @@ export async function sendPushNotification(userId: string, data: PushNotificatio
           );
           console.log(`✅ Push enviado a ${sub.endpoint.substring(0, 30)}...`);
         } catch (error: any) {
-          // Si la suscripción expiró o es inválida, eliminarla
-          if (error.statusCode === 410 || error.statusCode === 404 || error.statusCode === 401) {
+          // Si la suscripción expiró o la clave VAPID cambió, eliminarla
+          if (error.statusCode === 410 || error.statusCode === 404 || error.statusCode === 401 || error.statusCode === 403) {
             console.log(`🗑️ Eliminando suscripción expirada (${error.statusCode}): ${sub.id}`);
             await prisma.pushSubscription.delete({ where: { id: sub.id } }).catch(() => { });
           } else {
@@ -129,8 +129,8 @@ export async function sendPushToAll(data: PushNotificationData) {
             payload
           );
         } catch (error: any) {
-          // Eliminar suscripciones expiradas o inválidas
-          if (error.statusCode === 410 || error.statusCode === 404 || error.statusCode === 401) {
+          // Eliminar suscripciones expiradas o inválidas (incluye 403 por cambio de clave VAPID)
+          if (error.statusCode === 410 || error.statusCode === 404 || error.statusCode === 401 || error.statusCode === 403) {
             await prisma.pushSubscription.delete({ where: { id: sub.id } }).catch(() => { });
           }
           throw error;

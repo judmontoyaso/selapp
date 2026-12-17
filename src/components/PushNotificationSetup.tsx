@@ -14,6 +14,18 @@ function urlBase64ToUint8Array(base64String: string) {
   return outputArray;
 }
 
+function hasMatchingVapidKey(subscription: PushSubscription, vapidPublicKey: string): boolean {
+  const existingKey = subscription.options?.applicationServerKey;
+  if (!existingKey) return true;
+  const currentBytes = new Uint8Array(existingKey);
+  const expectedBytes = urlBase64ToUint8Array(vapidPublicKey);
+  if (currentBytes.length !== expectedBytes.length) return false;
+  for (let i = 0; i < currentBytes.length; ++i) {
+    if (currentBytes[i] !== expectedBytes[i]) return false;
+  }
+  return true;
+}
+
 export default function PushNotificationSetup() {
   const { data: session } = useSession();
   const [permission, setPermission] = useState<NotificationPermission>("default");
@@ -29,10 +41,29 @@ export default function PushNotificationSetup() {
         return;
       }
 
-      const subscription = await registration.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: urlBase64ToUint8Array(vapidPublicKey),
-      });
+      const expectedKey = urlBase64ToUint8Array(vapidPublicKey);
+      let subscription: PushSubscription;
+      try {
+        subscription = await registration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: expectedKey,
+        });
+      } catch (subError) {
+        // Si el navegador conservaba una suscripción con una clave VAPID anterior, desuscribir y reintentar
+        const existing = await registration.pushManager.getSubscription();
+        if (existing) {
+          await fetch(`/api/push/subscribe?endpoint=${encodeURIComponent(existing.endpoint)}`, {
+            method: "DELETE",
+          }).catch(() => {});
+          await existing.unsubscribe();
+          subscription = await registration.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: expectedKey,
+          });
+        } else {
+          throw subError;
+        }
+      }
 
       // Guardar suscripción en el servidor
       const response = await fetch("/api/push/subscribe", {
@@ -92,6 +123,17 @@ export default function PushNotificationSetup() {
         console.log("⚠️ No hay suscripción, creando una nueva...");
         await subscribeToPush(registration);
       } else {
+        const vapidPublicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
+        if (vapidPublicKey && !hasMatchingVapidKey(subscription, vapidPublicKey)) {
+          console.log("⚠️ Clave VAPID actualizada, renovando suscripción...");
+          await fetch(`/api/push/subscribe?endpoint=${encodeURIComponent(subscription.endpoint)}`, {
+            method: "DELETE",
+          }).catch(() => {});
+          await subscription.unsubscribe();
+          await subscribeToPush(registration);
+          return;
+        }
+
         // Verificar si la suscripción es válida en el servidor
         const checkResponse = await fetch("/api/push/check", {
           method: "POST",
@@ -139,13 +181,10 @@ export default function PushNotificationSetup() {
       renewSubscriptionIfNeeded();
     }
 
-    // Mostrar prompt después de 3 segundos si no han dado permiso
-    if (Notification.permission === "default") {
-      const timer = setTimeout(() => {
-        setShowPrompt(true);
-      }, 3000);
-      return () => clearTimeout(timer);
-    }
+    // La invitación aparece solo al pedirla en Configuración.
+    const invite = () => setShowPrompt(true);
+    window.addEventListener("selapp:reminders", invite);
+    return () => window.removeEventListener("selapp:reminders", invite);
   }, [session, registerServiceWorker, renewSubscriptionIfNeeded]);
 
   const requestPermission = async () => {
@@ -172,7 +211,7 @@ export default function PushNotificationSetup() {
   }
 
   return (
-    <div className="fixed bottom-4 right-4 z-50 max-w-sm bg-white dark:bg-card rounded-xl shadow-2xl border-2 border-selapp-accent p-6 animate-slide-up">
+    <div className="fixed bottom-24 sm:bottom-4 left-4 sm:left-auto right-4 z-50 max-w-sm bg-white dark:bg-card rounded-xl shadow-2xl border-2 border-selapp-accent p-6 animate-slide-up">
       <button
         onClick={() => setShowPrompt(false)}
         className="absolute top-2 right-2 text-selapp-brown/60 dark:text-muted-foreground hover:text-selapp-brown text-xl"
